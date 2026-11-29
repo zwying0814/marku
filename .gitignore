@@ -29,6 +29,7 @@ apps/api/data/*.db-*
 
 # Logs
 *.log
+*.tgz
 npm-debug.log*
 pnpm-debug.log*
 

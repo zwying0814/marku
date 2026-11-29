@@ -6,6 +6,7 @@
 
 ### Added
 
+- `@marku/embed@0.3.4`：包含 bundle 版本导出与版本化资源支持。
 - `/embed/v1/<version>/marku-embed.js` 与 `.iife.js` 版本化路径，版本目录启用
   `immutable` 缓存。
 - `/embed/v1/version.json` 与 bundle 内的 `version` 导出，可用

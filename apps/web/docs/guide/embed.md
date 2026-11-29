@@ -19,7 +19,7 @@ outline: [2, 3]
 官方二进制会把组件内嵌在 `/embed/v1/`。生产环境建议使用带版本的地址：
 
 ```html
-<script type="module" src="https://api.example.com/embed/v1/0.3.3/marku-embed.js"></script>
+<script type="module" src="https://api.example.com/embed/v1/0.3.4/marku-embed.js"></script>
 
 <marku-comments
   api="https://api.example.com/api/v1"
@@ -49,10 +49,10 @@ outline: [2, 3]
 
 ```html
 <!-- 1. 版本化地址，长期缓存，推荐生产使用 -->
-<script type="module" src="https://api.example.com/embed/v1/0.3.3/marku-embed.js"></script>
+<script type="module" src="https://api.example.com/embed/v1/0.3.4/marku-embed.js"></script>
 
 <!-- 2. 版本化 IIFE，传统 script，自动注册 -->
-<script src="https://api.example.com/embed/v1/0.3.3/marku-embed.iife.js"></script>
+<script src="https://api.example.com/embed/v1/0.3.4/marku-embed.iife.js"></script>
 
 <!-- 3. 最新版别名，no-cache，适合快速验证 -->
 <script type="module" src="https://api.example.com/embed/v1/marku-embed.js"></script>

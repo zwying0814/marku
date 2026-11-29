@@ -121,10 +121,10 @@ await post.comments.create({ authorName: 'Ada', content: '你好。' })
 ```
 
 `@marku/embed` 提供可直接落地的 Web Component，构建产物会随单二进制分发到
-`/embed/v1/0.3.3/marku-embed.js`：
+`/embed/v1/0.3.4/marku-embed.js`：
 
 ```html
-<script type="module" src="https://api.example.com/embed/v1/0.3.3/marku-embed.js"></script>
+<script type="module" src="https://api.example.com/embed/v1/0.3.4/marku-embed.js"></script>
 
 <marku-stats record-view></marku-stats>
 <marku-like></marku-like>

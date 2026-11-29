@@ -8,7 +8,7 @@ npm install @marku/embed @marku/client
 ```
 
 ```html
-<script type="module" src="https://api.example.com/embed/v1/0.3.3/marku-embed.js"></script>
+<script type="module" src="https://api.example.com/embed/v1/0.3.4/marku-embed.js"></script>
 
 <marku-comments
   api="https://api.example.com/api/v1"

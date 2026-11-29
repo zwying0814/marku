@@ -34,6 +34,15 @@ jobs:
           pnpm --filter @marku/client build
           pnpm --filter @marku/embed build
 
+      - name: Check OIDC environment
+        run: |
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "OIDC environment available"
+          else
+            echo "OIDC environment missing; id-token: write is required" >&2
+            exit 1
+          fi
+
       - name: Publish new package versions
         run: |
           set -euo pipefail
@@ -57,5 +66,5 @@ jobs:
             fi
 
             echo "publishing $name@$version from $tarball"
-            npm publish "$tarball" --access public --provenance
+            npm publish "$tarball" --access public --provenance --loglevel verbose
           done

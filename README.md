@@ -121,10 +121,10 @@ await post.comments.create({ authorName: 'Ada', content: '你好。' })
 ```
 
 `@marku/embed` 提供可直接落地的 Web Component，构建产物会随单二进制分发到
-`/embed/v1/marku-embed.js`：
+`/embed/v1/0.3.3/marku-embed.js`：
 
 ```html
-<script type="module" src="https://api.example.com/embed/v1/marku-embed.js"></script>
+<script type="module" src="https://api.example.com/embed/v1/0.3.3/marku-embed.js"></script>
 
 <marku-stats record-view></marku-stats>
 <marku-like></marku-like>
@@ -153,10 +153,16 @@ pnpm publish:embed
 发布前请确认：
 
 - npm scope `@marku` 可用，或先改为自己的 scope。
-- 账号已登录（`npm login`），CI 发布需配置 `NPM_TOKEN`。
-- 需要 provenance 时在 CI 中使用 `npm publish --provenance --access public`。
+- 手工发布需 `npm login` 并完成 2FA；CI 使用仓库 Secret `NPM_TOKEN`
+  （Granular Access Token，含 publish 与 2FA bypass）。
 - `dist/` 已重新生成，且 `pnpm typecheck && pnpm test` 通过。
 - 版本号与 `CHANGELOG.md` 已更新。
+
+推送 `v*` tag 后：
+
+- `Image` 工作流构建多架构镜像并推送 GHCR。
+- `NPM` 工作流从同一个 commit 构建并发布尚未存在于 npm 的包版本；已存在则跳过。
+- npm 发布启用 provenance（`NPM_CONFIG_PROVENANCE=true`）。
 
 ## Docker
 

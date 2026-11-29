@@ -16,10 +16,12 @@ outline: [2, 3]
 - [ ] `pnpm test` 通过。
 - [ ] `pnpm build` 通过。
 - [ ] `pnpm build:binary` 通过。
+- [ ] 仓库已配置 `NPM_TOKEN`，tag 推送后 NPM 工作流成功。
 - [ ] `pnpm --filter @marku/web build` 通过，官网静态产物已部署到独立域名或 CDN。
 - [ ] 纯 HTML 示例脚本通过 `node --check`。
 - [ ] OpenAPI 与共享类型已重新生成且无差异。
 - [ ] Docker 镜像构建成功。
+- [ ] `npm view @marku/client version` 与 `npm view @marku/embed version` 符合预期。
 
 ## 安全配置
 
@@ -70,7 +72,7 @@ docker compose up -d
 curl -f https://api.example.com/readyz
 curl -f https://marku.example.com/
 curl -f https://marku.example.com/swagger
-curl -f https://marku.example.com/embed/v1/marku-embed.js
+curl -f https://marku.example.com/embed/v1/version.json
 ```
 
 ## 回滚

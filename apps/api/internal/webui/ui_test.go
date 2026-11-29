@@ -21,6 +21,10 @@ func TestEmbeddedUI(t *testing.T) {
 	embed := fstest.MapFS{
 		"marku-embed.js":      &fstest.MapFile{Data: []byte("console.log('embed')")},
 		"marku-embed.iife.js": &fstest.MapFile{Data: []byte("var MarkuEmbed;")},
+		"version.json":        &fstest.MapFile{Data: []byte(`{"version":"0.3.3"}`)},
+		"0.3.3/marku-embed.js": &fstest.MapFile{
+			Data: []byte("console.log('embed-0.3.3')"),
+		},
 	}
 	ui := New(admin, embed)
 
@@ -93,7 +97,29 @@ func TestEmbeddedUI(t *testing.T) {
 			wantContent: "javascript",
 			wantHeaders: map[string]string{
 				"Access-Control-Allow-Origin": "*",
-				"Cache-Control":               "public, max-age=31536000, immutable",
+				"Cache-Control":               "no-cache",
+			},
+		},
+		{
+			name:        "versioned embed script",
+			method:      http.MethodGet,
+			target:      "/embed/v1/0.3.3/marku-embed.js",
+			wantStatus:  http.StatusOK,
+			wantBody:    "console.log('embed-0.3.3')",
+			wantContent: "javascript",
+			wantHeaders: map[string]string{
+				"Cache-Control": "public, max-age=31536000, immutable",
+			},
+		},
+		{
+			name:        "embed version manifest",
+			method:      http.MethodGet,
+			target:      "/embed/v1/version.json",
+			wantStatus:  http.StatusOK,
+			wantBody:    `"version":"0.3.3"`,
+			wantContent: "json",
+			wantHeaders: map[string]string{
+				"Cache-Control": "no-cache",
 			},
 		},
 		{

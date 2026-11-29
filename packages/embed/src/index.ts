@@ -8,6 +8,8 @@ export { MarkuLike } from './like'
 export { MarkuStats } from './stats'
 export { baseStyles, commentsStyles, likeStyles, statsStyles } from './styles'
 
+export const version: string = __MARKU_EMBED_VERSION__
+
 export function registerMarkuElements(
   registry: CustomElementRegistry | undefined = typeof customElements === 'undefined'
     ? undefined

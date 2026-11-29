@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### Added
+
+- `/embed/v1/<version>/marku-embed.js` 与 `.iife.js` 版本化路径，版本目录启用
+  `immutable` 缓存。
+- `/embed/v1/version.json` 与 bundle 内的 `version` 导出，可用
+  `window.MarkuEmbed.version` 检查当前版本。
+- `Publish NPM` 工作流：推送 `v*` tag 时按 tag 提交发布尚未存在于 npm 的包版本，
+  与镜像构建使用同一个 commit。
+
+### Changed
+
+- `/embed/v1/marku-embed.js` 最新别名改为 `no-cache`，升级镜像后刷新即可生效。
+- 构建阶段生成 `embed-dist/<version>/` 目录，Docker 镜像与单二进制使用同一套产物。
+
 ### Fixed
 
 - `@marku/embed@0.3.3`：发布包依赖从 `workspace:*` 改为 `^0.3.2`，修复通过 npm

@@ -59,10 +59,36 @@ func (u *UI) serveEmbed(c *gin.Context) {
 	}
 
 	c.Header("Access-Control-Allow-Origin", "*")
-	if serveFileWithCache(c, u.embed, rel, http.StatusOK, "public, max-age=31536000, immutable") {
+	if serveFileWithCache(c, u.embed, rel, http.StatusOK, embedCacheControl(rel)) {
 		return
 	}
 	http.NotFound(c.Writer, c.Request)
+}
+
+func embedCacheControl(rel string) string {
+	segment, _, _ := strings.Cut(rel, "/")
+	if isVersionSegment(segment) {
+		return "public, max-age=31536000, immutable"
+	}
+	return "no-cache"
+}
+
+func isVersionSegment(value string) bool {
+	parts := strings.Split(value, ".")
+	if len(parts) != 3 {
+		return false
+	}
+	for _, part := range parts {
+		if part == "" {
+			return false
+		}
+		for _, char := range part {
+			if char < '0' || char > '9' {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (u *UI) HandleNoRoute(c *gin.Context) bool {

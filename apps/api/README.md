@@ -271,7 +271,7 @@ pnpm seed
 | GET | `/healthz` | 进程健康检查 |
 | GET | `/readyz` | 数据库就绪检查 |
 | GET | `/` | 内置 Admin SPA |
-| GET | `/embed/v1/*` | 官方 Web Component 脚本 |
+| GET | `/embed/v1/*` | 官方 Web Component 脚本（含版本化路径与 `version.json`） |
 | GET | `/swagger` | Swagger UI |
 | GET | `/openapi.yaml` | OpenAPI 3 文档 |
 

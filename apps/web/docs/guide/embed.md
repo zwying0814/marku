@@ -16,10 +16,10 @@ outline: [2, 3]
 
 ## 一行接入
 
-官方二进制会把组件内嵌在 `/embed/v1/`：
+官方二进制会把组件内嵌在 `/embed/v1/`。生产环境建议使用带版本的地址：
 
 ```html
-<script type="module" src="https://api.example.com/embed/v1/marku-embed.js"></script>
+<script type="module" src="https://api.example.com/embed/v1/0.3.3/marku-embed.js"></script>
 
 <marku-comments
   api="https://api.example.com/api/v1"
@@ -48,16 +48,37 @@ outline: [2, 3]
 三种都可用：
 
 ```html
-<!-- 1. 官方二进制内置 -->
-<script type="module" src="https://api.example.com/embed/v1/marku-embed.js"></script>
+<!-- 1. 版本化地址，长期缓存，推荐生产使用 -->
+<script type="module" src="https://api.example.com/embed/v1/0.3.3/marku-embed.js"></script>
 
-<!-- 2. 传统 script，自动注册 -->
-<script src="https://api.example.com/embed/v1/marku-embed.iife.js"></script>
+<!-- 2. 版本化 IIFE，传统 script，自动注册 -->
+<script src="https://api.example.com/embed/v1/0.3.3/marku-embed.iife.js"></script>
+
+<!-- 3. 最新版别名，no-cache，适合快速验证 -->
+<script type="module" src="https://api.example.com/embed/v1/marku-embed.js"></script>
 ```
 
 ```ts
-// 3. 打包工具
+// 4. 打包工具
 import '@marku/embed'
+```
+
+## 版本与缓存
+
+- `/embed/v1/<version>/...`：内容不会变化，返回 `Cache-Control: immutable`。
+- `/embed/v1/marku-embed.js`：当前镜像内置的最新别名，返回 `no-cache`，升级镜像后刷新即可生效。
+- `/embed/v1/version.json`：当前内置版本与文件列表。
+
+可以在运行时确认版本：
+
+```js
+console.log(window.MarkuEmbed?.version)
+```
+
+ES module：
+
+```ts
+import { version } from '@marku/embed'
 ```
 
 ## 属性

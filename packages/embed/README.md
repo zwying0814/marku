@@ -8,7 +8,7 @@ npm install @marku/embed @marku/client
 ```
 
 ```html
-<script type="module" src="https://api.example.com/embed/v1/marku-embed.js"></script>
+<script type="module" src="https://api.example.com/embed/v1/0.3.3/marku-embed.js"></script>
 
 <marku-comments
   api="https://api.example.com/api/v1"
@@ -19,6 +19,9 @@ npm install @marku/embed @marku/client
 <marku-stats record-view></marku-stats>
 <marku-like></marku-like>
 ```
+
+版本化地址会长期缓存；`/embed/v1/marku-embed.js` 是最新别名，使用 `no-cache`。
+运行时版本可通过 `window.MarkuEmbed.version` 读取。
 
 `api`、`site-key`、`path` 都可以省略：
 

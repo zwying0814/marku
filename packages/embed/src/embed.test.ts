@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import './index'
+import { version } from './index'
 
 interface Route {
   method: string
@@ -262,5 +262,11 @@ describe('shadow styles', () => {
 
     const style = element.shadowRoot!.querySelector('style')
     expect(style?.textContent).toContain('--marku-accent')
+  })
+})
+
+describe('version', () => {
+  it('exposes the package version', () => {
+    expect(version).toMatch(/^\d+\.\d+\.\d+/)
   })
 })

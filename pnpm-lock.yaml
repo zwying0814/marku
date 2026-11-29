@@ -298,7 +298,7 @@ importers:
   packages/embed:
     dependencies:
       '@marku/client':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../client
     devDependencies:
       jsdom:

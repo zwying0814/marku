@@ -3,8 +3,11 @@ packages:
   - "packages/*"
   - "examples/*"
 
+linkWorkspacePackages: true
+
 minimumReleaseAgeExclude:
   - lucide-react@1.78.0
+  - "@marku/client@0.3.2"
 
 onlyBuiltDependencies:
   - esbuild

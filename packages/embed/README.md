@@ -3,6 +3,10 @@
 基于 Web Component 的评论、点赞与统计组件。默认使用 Shadow DOM，样式不会污染博客；
 通过 CSS 变量与 `::part()` 自定义外观，也可以加 `no-shadow` 退回 Light DOM。
 
+```bash
+npm install @marku/embed @marku/client
+```
+
 ```html
 <script type="module" src="https://api.example.com/embed/v1/marku-embed.js"></script>
 

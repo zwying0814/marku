@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `@marku/embed@0.3.3`：发布包依赖从 `workspace:*` 改为 `^0.3.2`，修复通过 npm
+  安装时的 `EUNSUPPORTEDPROTOCOL` 错误。
+
 ### Planned
 
 - Next.js 接入示例

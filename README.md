@@ -153,8 +153,8 @@ pnpm publish:embed
 发布前请确认：
 
 - npm scope `@marku` 可用，或先改为自己的 scope。
-- 手工发布需 `npm login` 并完成 2FA；CI 使用仓库 Secret `NPM_TOKEN`
-  （Granular Access Token，含 publish 与 2FA bypass）。
+- 手工发布需 `npm login` 并完成 2FA；CI 使用 npm Trusted Publishing（OIDC），
+  不再依赖长期 Token。
 - `dist/` 已重新生成，且 `pnpm typecheck && pnpm test` 通过。
 - 版本号与 `CHANGELOG.md` 已更新。
 
@@ -162,7 +162,14 @@ pnpm publish:embed
 
 - `Image` 工作流构建多架构镜像并推送 GHCR。
 - `NPM` 工作流从同一个 commit 构建并发布尚未存在于 npm 的包版本；已存在则跳过。
-- npm 发布启用 provenance（`NPM_CONFIG_PROVENANCE=true`）。
+- npm 发布使用 GitHub OIDC 和 provenance，无需 `NPM_TOKEN`。
+
+首次使用前，需要在 npmjs.com 为两个包配置 Trusted Publisher：
+
+- Provider：GitHub Actions
+- Repository：`zwying0814/marku`
+- Workflow：`publish-npm.yml`
+- Allowed actions：勾选允许直接 `npm publish`（默认可能只允许 `npm stage publish`）
 
 ## Docker
 

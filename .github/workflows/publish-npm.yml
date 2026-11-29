@@ -25,7 +25,6 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          registry-url: https://registry.npmjs.org
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -36,15 +35,9 @@ jobs:
           pnpm --filter @marku/embed build
 
       - name: Publish new package versions
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
         run: |
           set -euo pipefail
-          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "NPM_TOKEN is not configured" >&2
-            exit 1
-          fi
+          npm --version
           for dir in packages/client packages/embed; do
             name=$(node -p "require('./$dir/package.json').name")
             version=$(node -p "require('./$dir/package.json').version")
@@ -52,9 +45,17 @@ jobs:
               echo "$name@$version already published; skipping"
               continue
             fi
-            echo "publishing $name@$version"
-            (
-              cd "$dir"
-              pnpm publish --access public --no-git-checks
-            )
+
+            rm -rf /tmp/packs
+            mkdir -p /tmp/packs
+            (cd "$dir" && pnpm pack --pack-destination /tmp/packs >/dev/null)
+            tarball=$(ls /tmp/packs/*.tgz | head -n 1)
+
+            if tar -xOf "$tarball" package/package.json | grep -q 'workspace:'; then
+              echo "$name@$version tarball still contains workspace protocol" >&2
+              exit 1
+            fi
+
+            echo "publishing $name@$version from $tarball"
+            npm publish "$tarball" --access public --provenance
           done

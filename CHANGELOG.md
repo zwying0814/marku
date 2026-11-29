@@ -10,8 +10,8 @@
   `immutable` 缓存。
 - `/embed/v1/version.json` 与 bundle 内的 `version` 导出，可用
   `window.MarkuEmbed.version` 检查当前版本。
-- `Publish NPM` 工作流：推送 `v*` tag 时按 tag 提交发布尚未存在于 npm 的包版本，
-  与镜像构建使用同一个 commit。
+- `Publish NPM` 工作流：推送 `v*` tag 时通过 npm Trusted Publishing（OIDC）
+  发布尚未存在于 npm 的包版本，与镜像构建使用同一个 commit。
 
 ### Changed
 

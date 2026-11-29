@@ -16,12 +16,25 @@ outline: [2, 3]
 - [ ] `pnpm test` 通过。
 - [ ] `pnpm build` 通过。
 - [ ] `pnpm build:binary` 通过。
-- [ ] 仓库已配置 `NPM_TOKEN`，tag 推送后 NPM 工作流成功。
+- [ ] npm 两个包已配置 Trusted Publisher，tag 推送后 NPM 工作流成功。
 - [ ] `pnpm --filter @marku/web build` 通过，官网静态产物已部署到独立域名或 CDN。
 - [ ] 纯 HTML 示例脚本通过 `node --check`。
 - [ ] OpenAPI 与共享类型已重新生成且无差异。
 - [ ] Docker 镜像构建成功。
 - [ ] `npm view @marku/client version` 与 `npm view @marku/embed version` 符合预期。
+
+## npm Trusted Publisher
+
+在两个包的 npm 设置页分别添加 GitHub Actions Trusted Publisher：
+
+- Provider：GitHub Actions
+- Repository：`zwying0814/marku`
+- Workflow：`publish-npm.yml`
+- Environment：留空
+- Allowed actions：勾选允许直接 `npm publish`
+
+配置后不需要 `NPM_TOKEN`。npm 已从 2025 年 11 月起移除旧版 Token，并将在
+2027 年 1 月移除 Granular Access Token 的“绕过 2FA 直接发布”能力。
 
 ## 安全配置
 

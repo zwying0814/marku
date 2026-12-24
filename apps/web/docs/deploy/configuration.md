@@ -18,7 +18,7 @@ MARKU_IP_HASH_SALT=用于评论IP哈希的随机字符串
 
 - `MARKU_JWT_SECRET` 至少 32 字符。
 - `MARKU_IP_HASH_SALT` 生产必填。
-- 首次启动会创建默认管理员 `admin` / `123456`，登录后请立即修改。
+- 首次启动会创建默认管理员 `marku@admin.com` / `123456`，登录后请立即修改。
 - 管理员账号与密码不通过环境变量配置。
 
 ## HTTP
@@ -123,7 +123,7 @@ MARKU_COMMENT_DUPLICATE_WINDOW=10m
 ```dotenv
 MARKU_VIEW_DEDUPE_BY_VISITOR_DAY=false
 MARKU_VIEW_FILTER_BOTS=true
-MARKU_VIEW_MAX_BATCH_PATHS=50
+MARKU_VIEW_MAX_BATCH_PATHS=100
 ```
 
 `MARKU_VIEW_DEDUPE_BY_VISITOR_DAY=true` 且请求包含 `visitorId` 时，独立访客才会

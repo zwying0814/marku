@@ -16,16 +16,15 @@ outline: [2, 3]
 - [ ] `pnpm test` 通过。
 - [ ] `pnpm build` 通过。
 - [ ] `pnpm build:binary` 通过。
-- [ ] npm 两个包已配置 Trusted Publisher，tag 推送后 NPM 工作流成功。
+- [ ] npm 包已配置 Trusted Publisher，tag 推送后 NPM 工作流成功。
 - [ ] `pnpm --filter @marku/web build` 通过，官网静态产物已部署到独立域名或 CDN。
-- [ ] 纯 HTML 示例脚本通过 `node --check`。
 - [ ] OpenAPI 与共享类型已重新生成且无差异。
 - [ ] Docker 镜像构建成功。
-- [ ] `npm view @marku/client version` 与 `npm view @marku/embed version` 符合预期。
+- [ ] `npm view marku version` 符合预期。
 
 ## npm Trusted Publisher
 
-在两个包的 npm 设置页分别添加 GitHub Actions Trusted Publisher：
+在 `marku` 的 npm 设置页添加 GitHub Actions Trusted Publisher：
 
 - Provider：GitHub Actions
 - Repository：`zwying0814/marku`
@@ -59,7 +58,6 @@ outline: [2, 3]
 - [ ] Site Key 轮换后旧 Key 立即失效。
 - [ ] 吊销 Key 后公共 API 返回 `401`。
 - [ ] 禁用站点后公共 API 返回 `403`。
-- [ ] 纯 HTML 示例完成评论、浏览量和点赞。
 - [ ] Admin 的 7 天 / 30 天趋势和热门页面正确。
 
 ## 数据与运维
@@ -85,7 +83,6 @@ docker compose up -d
 curl -f https://api.example.com/readyz
 curl -f https://marku.example.com/
 curl -f https://marku.example.com/swagger
-curl -f https://marku.example.com/embed/v1/version.json
 ```
 
 ## 回滚

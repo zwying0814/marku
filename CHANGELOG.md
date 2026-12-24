@@ -6,23 +6,34 @@
 
 ### Added
 
-- `@marku/embed@0.3.4`：包含 bundle 版本导出与版本化资源支持。
-- `/embed/v1/<version>/marku-embed.js` 与 `.iife.js` 版本化路径，版本目录启用
-  `immutable` 缓存。
-- `/embed/v1/version.json` 与 bundle 内的 `version` 导出，可用
-  `window.MarkuEmbed.version` 检查当前版本。
 - `Publish NPM` 工作流：推送 `v*` tag 时通过 npm Trusted Publishing（OIDC）
   发布尚未存在于 npm 的包版本，与镜像构建使用同一个 commit。
+- 新增公共批量接口 `POST /api/v1/public/views/batch` 与
+  `POST /api/v1/public/stats/batch`，单次最多支持 100 条路径。
+- `marku` 客户端新增 `statsBatch()` 与 `views.batch()` 批量方法。
+- API 开发模式改用 Air 热更新，`pnpm dev:api` 监听 Go 源码与 `.env` 变化后
+  自动重新编译并重启。
+
+### Removed
+
+- 移除 `@marku/embed` Web Components 包、`/embed/v1` 分发与相关文档。
+- 清空 `examples/` 示例目录，移除根脚本 `dev:html-example` 与对应文档入口，仅保留无头 API、`marku` 与文档。
 
 ### Changed
 
-- `/embed/v1/marku-embed.js` 最新别名改为 `no-cache`，升级镜像后刷新即可生效。
-- 构建阶段生成 `embed-dist/<version>/` 目录，Docker 镜像与单二进制使用同一套产物。
-
-### Fixed
-
-- `@marku/embed@0.3.3`：发布包依赖从 `workspace:*` 改为 `^0.3.2`，修复通过 npm
-  安装时的 `EUNSUPPORTEDPROTOCOL` 错误。
+- 破坏性变更：`admins` 表与 Admin 模型迁移为 `users` 表与 User 模型，不做旧表兼容。
+- `users` 新增 `role` 字段（`admin` / `user` / `guest`），管理端接口仅允许
+  `admin` 角色访问，为多用户支持做准备。
+- 调整首次初始化的默认管理员账号与密码；默认管理员角色为 `admin`。
+- 未配置 `MARKU_JWT_SECRET` 时，管理端登录返回明确的配置修复指引。
+- `MARKU_VIEW_MAX_BATCH_PATHS` 默认值由 50 调整为 100（上限 100）。
+- 各 `.env.example` 为全部环境变量补充用途、默认值与取值范围注释。
+- 单二进制、Docker 镜像与 CI 仅构建和内置 Admin 静态资源。
+- `@marku/client` 包名改为 `marku`。
+- Admin 构建与测试工具迁移至 Rsbuild 与 Rstest，API 地址环境变量改为 `PUBLIC_API_BASE_URL`。
+- Admin 路由由 `react-router-dom` 迁移至 `wouter`。
+- Admin 使用 `cn` 包替代 `clsx` 与 `tailwind-merge`。
+- Admin 使用 `react-hot-toast` 替代 Sonner 提供操作结果反馈。
 
 ### Planned
 

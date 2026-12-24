@@ -1,6 +1,6 @@
 ---
 title: Docker Compose
-description: 使用 Docker Compose 启动内置 Admin 与组件脚本的单二进制 Marku。
+description: 使用 Docker Compose 启动内置 Admin 的单二进制 Marku。
 outline: [2, 3]
 ---
 
@@ -19,10 +19,10 @@ MARKU_JWT_SECRET=至少32位随机字符串
 MARKU_IP_HASH_SALT=随机字符串
 ```
 
-首次启动会自动创建默认管理员 `admin` / `123456`，登录后请立即修改。
+首次启动会自动创建默认管理员 `marku@admin.com` / `123456`，登录后请立即修改。
 
 Admin 与 API 同源，默认使用相对路径 `/api/v1`，不需要额外配置
-`VITE_API_BASE_URL`。
+`PUBLIC_API_BASE_URL`。
 
 ## 2. 启动
 
@@ -84,10 +84,10 @@ bash install.sh uninstall
 
 ```text
 web-build
-  └── 构建 Admin（Vite）
+  └── 构建 Admin（Rsbuild）
 
 runtime
-  ├── Go 编译时嵌入 Admin 与组件脚本
+  ├── Go 编译时嵌入 Admin
   ├── 非 root 用户运行
   ├── SQLite 数据挂载到 /data
   └── 单端口 36580

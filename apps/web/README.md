@@ -36,5 +36,4 @@ apps/web/
 
 - API 契约以 `apps/api/internal/docs/openapi.yaml` 为准。
 - 环境变量以 `apps/api/.env.example` 为准。
-- 示例代码优先链接或复用 `examples/html-blog`。
-- 单二进制只内置 Admin 与 `/embed/v1`，站点部署方式见 `docs/deploy/`。
+- 单二进制只内置 Admin，站点部署方式见 `docs/deploy/`。

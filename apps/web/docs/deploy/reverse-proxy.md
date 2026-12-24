@@ -8,7 +8,7 @@ outline: [2, 3]
 
 ## 单域名部署
 
-官方二进制同时提供 Admin、Swagger、组件脚本与 API；官网与文档站独立部署，推荐使用一个管理域名：
+官方二进制同时提供 Admin、Swagger 与 API；官网与文档站独立部署，推荐使用一个管理域名：
 
 ```text
 https://marku.example.com
@@ -44,7 +44,6 @@ server {
 /          Admin
 /swagger    Swagger UI
 /api/v1/*  API
-/embed/v1/* 组件脚本
 ```
 
 ## 可信代理
@@ -82,7 +81,7 @@ https://blog.example.com
 - SSO / Access Proxy
 
 如果无法保护整个域名，也可以继续使用 `apps/admin/Dockerfile` 或
-`apps/admin/dist` 单独部署 Admin，并通过 `VITE_API_BASE_URL` 指向 API。
+`apps/admin/dist` 单独部署 Admin，并通过 `PUBLIC_API_BASE_URL` 指向 API。
 
 ## HTTPS 要求
 

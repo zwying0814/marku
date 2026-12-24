@@ -11,9 +11,6 @@ hero:
     - theme: brand
       text: 快速开始
       link: /guide/getting-started
-    - theme: alt
-      text: 纯 HTML 示例
-      link: /guide/html-example
 features:
   - icon: 🧩
     title: 多站点隔离
@@ -32,7 +29,7 @@ features:
     details: 文章本身仍是静态 HTML。互动模块失败时不影响阅读与 SEO。
   - icon: 🚀
     title: 自部署
-    details: 单个二进制内置 API、Admin 与官方组件；官网独立部署，默认 SQLite，也支持 PostgreSQL、MySQL。
+    details: 单个二进制内置 API 与 Admin；官网独立部署，默认 SQLite，也支持 PostgreSQL、MySQL。
 ---
 
 ## 一条很薄的动态层
@@ -54,5 +51,4 @@ Marku Public API
 
 - [5 分钟启动 Marku](/guide/getting-started)
 - [把一个现有博客接入公共 API](/guide/integration)
-- [查看纯 HTML 完整示例](/guide/html-example)
 - [阅读 API 参考](/api/overview)

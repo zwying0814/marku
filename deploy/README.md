@@ -18,7 +18,7 @@ bash install.sh
 - 端口：`36580`
 - 镜像：`ghcr.io/zwying0814/marku:0.3.2`
 - 首次安装自动生成 JWT 密钥与 IP 盐
-- 默认管理员：`admin` / `123456`，登录后请立即修改
+- 默认管理员：`marku@admin.com` / `123456`，登录后请立即修改
 
 ## 常用命令
 
@@ -54,4 +54,4 @@ MARKU_PORT=36581 MARKU_VOLUME=marku-prod-data bash install.sh
 - 容器内执行就必须挂载 `/var/run/docker.sock`，等于把宿主机 root 权限交给容器；
 - 官方镜像应保持“只跑应用”，升级与备份放在宿主机侧更安全，也更容易审计。
 
-镜像本身已包含应用、内嵌 Admin 与 `/embed/v1` 组件，不需要额外脚本。
+镜像本身已包含应用与内嵌 Admin，不需要额外脚本。

@@ -1,12 +1,12 @@
 ---
 title: TypeScript 客户端
-description: 使用 @marku/client 在任意框架中以类型化方式调用 Marku 公共 API。
+description: 使用 marku 在任意框架中以类型化方式调用 Marku 公共 API。
 outline: [2, 3]
 ---
 
 # TypeScript 客户端
 
-`@marku/client` 是无 UI 的公共 API 封装。Astro、Next.js、Vue、Svelte 或原生脚本
+`marku` 是无 UI 的公共 API 封装。Astro、Next.js、Vue、Svelte 或原生脚本
 都可以直接使用，只有两点要求：
 
 1. 运行在浏览器侧（或你自己的 Edge / Node 代理里）。
@@ -19,7 +19,7 @@ outline: [2, 3]
 ```json title="package.json"
 {
   "dependencies": {
-    "@marku/client": "workspace:*"
+    "marku": "workspace:*"
   }
 }
 ```
@@ -27,13 +27,13 @@ outline: [2, 3]
 独立项目可以直接复制 `packages/client/dist/`，或从 Marku 源码构建：
 
 ```bash
-pnpm --filter @marku/client build
+pnpm --filter marku build
 ```
 
 ## 初始化
 
 ```ts
-import { MarkuClient } from '@marku/client'
+import { MarkuClient } from 'marku'
 
 export const marku = new MarkuClient({
   baseUrl: 'https://api.example.com/api/v1',
@@ -102,6 +102,13 @@ await post.likes.toggle()
 const items = await marku.stats(['/posts/a', '/posts/b', '/posts/c'])
 ```
 
+路径较多时使用 POST 批量方法，将 `paths` 放在请求体中：
+
+```ts
+const stats = await marku.statsBatch(['/posts/a', '/posts/b'])
+const views = await marku.views.batch(['/posts/a', '/posts/b'])
+```
+
 ## 文章路径
 
 客户端与服务端都会归一化 `path`：补 `/`、去查询参数、去锚点、去末尾 `/`。
@@ -135,7 +142,7 @@ const marku = new MarkuClient({
 所有失败都抛出 `MarkuError`：
 
 ```ts
-import { MarkuError, isMarkuError } from '@marku/client'
+import { MarkuError, isMarkuError } from 'marku'
 
 try {
   await marku.comments.create({ path, authorName, content })
@@ -170,7 +177,7 @@ try {
 const apiBase = import.meta.env.PUBLIC_MARKU_API
 ---
 <script>
-  import { MarkuClient } from '@marku/client'
+  import { MarkuClient } from 'marku'
 
   const marku = new MarkuClient({ siteKey: '<site-key>' })
   const stats = await marku.pageStats(window.location.pathname)
@@ -183,7 +190,7 @@ const apiBase = import.meta.env.PUBLIC_MARKU_API
 每次 `build` 都会增加一次浏览。
 :::
 
-## 与 Web Component 的关系
+## 与界面层的关系
 
-`@marku/embed` 的组件内部就是用这个客户端发请求的。需要完全自定义 UI 时用
-`@marku/client`；想零代码拿到评论区和点赞按钮时用 Web Component。
+`marku` 只负责数据请求，不提供任何 UI。评论区、点赞按钮和统计展示由博客
+自行实现。

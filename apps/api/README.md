@@ -21,7 +21,7 @@ Marku 的公共 API，基于 Go、Gin、GORM 和 SQLite。
 - 点赞幂等设置/取消、访客状态查询、点赞总数与每日净变化趋势
 - 公共聚合统计接口，一次返回评论数、浏览量、点赞数和访客点赞状态
 - OpenAPI 3 文档、Swagger UI、共享 TypeScript 类型生成
-- Admin 与 `/embed/v1` 组件通过 `go:embed` 内置，单二进制同时提供 API 和 Web UI
+- Admin 通过 `go:embed` 内置，单二进制同时提供 API 和 Admin Web UI
 - Dockerfile、Docker Compose、Demo seed 命令
 - `/healthz`、`/readyz`、优雅关闭
 
@@ -33,13 +33,18 @@ Marku 的公共 API，基于 Go、Gin、GORM 和 SQLite。
 pnpm dev:api
 ```
 
+开发模式使用 Air 监听 Go 源码与 `.env` 变化并自动重新编译、重启 API；
+Air 通过 `go.mod` 的 `tool` 指令管理，无需全局安装。
+
 或直接进入应用目录：
 
 ```bash
 cd apps/api
 cp .env.example .env
-go run ./cmd/server
+go tool air -c .air.toml
 ```
+
+如只需运行一次，可使用 `go run ./cmd/server`。
 
 构建内置 Admin 与组件的单二进制：
 
@@ -59,17 +64,20 @@ pnpm build:binary
 MARKU_JWT_SECRET=<至少 32 位的随机字符串>
 ```
 
-启动时会自动迁移数据库，并在没有任何管理员时创建默认账号 `admin` / `123456`。
-登录后请在「账号与安全」中修改账号和密码。
+启动时会自动迁移数据库，并在没有任何用户时创建默认管理员账号
+`marku@admin.com` / `123456`。账号存储在 `users` 表，`role`
+字段支持 `admin`（管理员）、`user`（普通用户）和 `guest`（游客），默认管理员角色为
+`admin`。登录后请在「账号与安全」中修改账号和密码。
 
-如果 JWT Secret 为空，服务仍可启动，但管理员登录返回 `503`。
+如果 JWT Secret 为空，开发环境服务仍可启动，但管理端登录返回 `503`，
+启动日志和错误信息会明确提示设置 `MARKU_JWT_SECRET` 后重启 API。
 
 ## 管理员认证
 
 ```bash
 curl -X POST http://localhost:36580/api/v1/admin/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"admin@example.com","password":"<password>"}'
+  -d '{"email":"marku@admin.com","password":"<password>"}'
 ```
 
 后续管理接口使用：
@@ -135,7 +143,7 @@ curl -G http://localhost:36580/api/v1/public/comments/count \
   --data-urlencode 'path=/posts/hello'
 ```
 
-评论内容按纯文本存储，并通过 JSON 字符串返回。接入方必须使用 `textContent`、React 默认转义等文本渲染方式，禁止把评论内容直接交给 `innerHTML`。官方 Embed 和管理后台也必须遵守这一策略。
+评论内容按纯文本存储，并通过 JSON 字符串返回。接入方必须使用 `textContent`、React 默认转义等文本渲染方式，禁止把评论内容直接交给 `innerHTML`，管理后台同样遵守这一策略。
 
 评论列表的 `total` 表示顶层评论分页总数；`/public/comments/count` 返回包含回复在内的已审核评论总数。
 
@@ -159,10 +167,19 @@ curl -G http://localhost:36580/api/v1/public/views \
   --data-urlencode 'paths=/posts/hello,/about'
 ```
 
+路径较多或较长时推荐使用 POST，将 `paths` 放在 JSON 请求体中：
+
+```bash
+curl -X POST http://localhost:36580/api/v1/public/views/batch \
+  -H 'X-Site-Key: mk_xxxxxxxx' \
+  -H 'Content-Type: application/json' \
+  -d '{"paths":["/posts/hello","/about"]}'
+```
+
 - `path` 会忽略 query 和 hash，并统一末尾斜杠。
 - `visitorId` 可选。开启 `MARKU_VIEW_DEDUPE_BY_VISITOR_DAY` 后，同一访客、同一路径、同一 UTC 日期只计入一次 `uniqueViews`，但 `views` 仍会按上报次数累加。
 - `MARKU_VIEW_FILTER_BOTS=true` 时会过滤常见爬虫 UA，包括 `curl`、`wget`、`Googlebot` 等；本地用 curl 测试时请显式传浏览器 UA，或关闭该开关。
-- 批量查询最多 `MARKU_VIEW_MAX_BATCH_PATHS` 个路径，缺失路径返回 0。
+- 批量查询最多 `MARKU_VIEW_MAX_BATCH_PATHS` 个路径（默认 100，范围 1–100），缺失路径返回 0。
 
 管理端统计：
 
@@ -216,6 +233,15 @@ curl -G http://localhost:36580/api/v1/public/stats \
 
 返回项包含 `comments`、`views`、`uniqueViews`、`likes` 和 `liked`。
 
+路径较多时使用 POST：
+
+```bash
+curl -X POST http://localhost:36580/api/v1/public/stats/batch \
+  -H 'X-Site-Key: mk_xxxxxxxx' \
+  -H 'Content-Type: application/json' \
+  -d '{"paths":["/posts/hello","/about"],"visitorId":"visitor-uuid"}'
+```
+
 ## API 文档与类型
 
 - Swagger UI：`http://localhost:36580/swagger`
@@ -263,15 +289,16 @@ pnpm seed
 | GET | `/api/v1/public/comments/count` | 页面已审核评论数 |
 | GET | `/api/v1/public/views` | 批量查询浏览量 |
 | POST | `/api/v1/public/views` | 上报浏览量 |
+| POST | `/api/v1/public/views/batch` | 通过 JSON body 批量查询浏览量 |
 | GET | `/api/v1/public/likes` | 查询点赞数与当前访客状态 |
 | POST | `/api/v1/public/likes` | 点赞 / 取消点赞切换 |
 | PUT | `/api/v1/public/likes` | 幂等点赞 |
 | DELETE | `/api/v1/public/likes` | 幂等取消点赞 |
 | GET | `/api/v1/public/stats` | 聚合评论数、浏览量、点赞数 |
+| POST | `/api/v1/public/stats/batch` | 通过 JSON body 聚合评论数、浏览量、点赞数 |
 | GET | `/healthz` | 进程健康检查 |
 | GET | `/readyz` | 数据库就绪检查 |
 | GET | `/` | 内置 Admin SPA |
-| GET | `/embed/v1/*` | 官方 Web Component 脚本（含版本化路径与 `version.json`） |
 | GET | `/swagger` | Swagger UI |
 | GET | `/openapi.yaml` | OpenAPI 3 文档 |
 
@@ -309,7 +336,7 @@ cd apps/api
 go run ./cmd/migrate
 ```
 
-当前迁移模型为 `Admin`、`Site`、`Comment`、`PageStat`、`PageViewDaily`、`PageViewVisitor`、`LikeStat`、`LikeRecord` 和 `LikeDaily`。启动时如果 `MARKU_DB_AUTO_MIGRATE=true` 会自动执行。
+当前迁移模型为 `User`、`Site`、`Comment`、`PageStat`、`PageViewDaily`、`PageViewVisitor`、`LikeStat`、`LikeRecord` 和 `LikeDaily`。启动时如果 `MARKU_DB_AUTO_MIGRATE=true` 会自动执行。
 
 ## 配置说明
 
@@ -336,7 +363,7 @@ MARKU_IP_HASH_SALT=<random-string>
 ```dotenv
 MARKU_VIEW_DEDUPE_BY_VISITOR_DAY=false
 MARKU_VIEW_FILTER_BOTS=true
-MARKU_VIEW_MAX_BATCH_PATHS=50
+MARKU_VIEW_MAX_BATCH_PATHS=100
 ```
 
 数据库驱动：

@@ -57,13 +57,14 @@ pnpm dev
 
 该命令并行启动 API、Admin 和官网（Rspress）。
 
+API 开发模式使用 Air 热更新，修改 Go 源码或 `apps/api/.env` 后会自动重新编译并重启。
+
 开发模式下 Admin 在 `36581`，官网在 `36582/`。官方单二进制只包含 API、
-Admin、Swagger 和内嵌组件：
+Admin 与 Swagger：
 
 ```text
 http://localhost:36580/        Admin
 http://localhost:36580/swagger Swagger
-http://localhost:36580/embed/v1/marku-embed.js  组件脚本
 ```
 
 健康检查：
@@ -75,10 +76,10 @@ curl http://localhost:36580/readyz
 
 ## 4. 登录管理后台
 
-首次启动会在数据库没有任何管理员时创建默认账号：
+首次启动会在数据库没有任何用户时创建默认账号：
 
 ```text
-账号：admin
+账号：marku@admin.com
 密码：123456
 ```
 
@@ -135,5 +136,4 @@ pnpm seed
 ## 下一步
 
 - [把 Marku 接入现有博客](/guide/integration)
-- [运行纯 HTML 完整示例](/guide/html-example)
 - [阅读 API 参考](/api/overview)

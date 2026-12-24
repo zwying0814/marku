@@ -1,21 +1,18 @@
 # Marku
 
-Marku 是一个面向静态博客的无头动态内容扩展平台。博客保持原有的构建与部署方式，通过公共 API 或可选官方组件接入评论、浏览量和点赞。
+Marku 是一个面向静态博客的无头动态内容扩展平台。博客保持原有的构建与部署方式，通过公共 API 接入评论、浏览量和点赞。
 
-当前版本 **v0.3.2**。API 已具备管理员 JWT、站点 CRUD、Site Key 管理、多站点隔离、评论审核与楼中楼、浏览量、点赞、聚合统计、OpenAPI、共享类型与 Docker 部署。Admin 与 `/embed/v1` 组件通过 `go:embed` 内置于官方二进制；官网与文档站（`apps/web`）独立部署，不再进入镜像。首次启动默认管理员为 `admin` / `123456`，登录后可自行修改。
+当前版本 **v0.3.2**。API 已具备管理员 JWT、站点 CRUD、Site Key 管理、多站点隔离、评论审核与楼中楼、浏览量、点赞、聚合统计、OpenAPI、共享类型与 Docker 部署。Admin 通过 `go:embed` 内置于官方二进制；官网与文档站（`apps/web`）独立部署，不再进入镜像。首次启动默认管理员账号为 `marku@admin.com` / `123456`，登录后可自行修改。
 
 ## 架构
 
 | 路径 | 技术 | 职责 |
 | --- | --- | --- |
 | `apps/api` | Go + Gin + GORM + SQLite | 多站点动态内容 API |
-| `apps/admin` | React + Vite + TypeScript + Tailwind CSS | 站点管理与数据后台 |
+| `apps/admin` | React + Rsbuild + TypeScript + Tailwind CSS | 站点管理与数据后台 |
 | `apps/web` | Rspress | 官网与文档站，独立部署 |
 | `packages/client` | TypeScript | Headless 数据客户端，无 UI |
-| `packages/embed` | Web Components | 评论、点赞、统计组件，Shadow DOM + CSS 变量 |
 | `packages/shared` | TypeScript | OpenAPI 生成的共享 TypeScript 类型 |
-| `examples/html-blog` | 原生 HTML/CSS/JS | 不依赖框架的完整接入示例 |
-| `examples/nextjs-blog` | 不纳入 v0.1 | 后续接入参考 |
 
 ## 环境要求
 
@@ -36,7 +33,6 @@ pnpm dev
 - API：`http://localhost:36580`
 - Admin：`http://localhost:36581`
 - 官网 / 文档：`http://localhost:36582/`
-- HTML 示例：`http://localhost:36583`
 - 健康检查：`http://localhost:36580/healthz`
 - 数据库就绪检查：`http://localhost:36580/readyz`
 
@@ -48,7 +44,7 @@ pnpm dev
 flowchart LR
     Browser[Browser / Static Blog] -->|X-Site-Key| API[Marku single binary]
     Admin[Admin SPA] -->|JWT| API
-    API --> Assets[Embedded Admin + Docs]
+    API --> Assets[Embedded Admin]
     API --> DB[(SQLite / PostgreSQL / MySQL)]
 ```
 
@@ -65,24 +61,23 @@ Admin 开发服务器默认代理 `/api/v1` 到 `http://localhost:36580`。
 API 不复制环境文件也能使用默认配置启动。真实密钥不要提交到仓库。
 
 管理员登录只需要设置 `MARKU_JWT_SECRET`。首次启动会自动创建默认管理员
-`admin` / `123456`，登录后请立即在「账号与安全」中修改。
+`marku@admin.com` / `123456`，登录后请立即在「账号与安全」中修改。
 
 ## 常用命令
 
 ```bash
 pnpm dev              # 同时启动 API、Admin 和 Docs
-pnpm dev:api          # 只启动 API
+pnpm dev:api          # 只启动 API（Air 热更新）
 pnpm dev:admin        # 只启动 Admin
 pnpm dev:web          # 只启动官网与文档站
-pnpm dev:html-example # 启动纯 HTML 接入示例
 pnpm migrate          # 执行 API 数据库迁移
 pnpm seed             # 写入演示站点、评论、浏览量和点赞
 pnpm generate:types   # 从 OpenAPI 生成共享 TypeScript 类型
 pnpm build            # 构建所有可构建的 workspace 包
-pnpm build:binary     # 构建内置 Admin 与组件的单二进制 dist/marku-api
+pnpm build:binary     # 构建内置 Admin 的单二进制 dist/marku-api
 pnpm lint             # Go vet（Admin 不引入前端 lint 工具）
 pnpm typecheck        # Go vet + TypeScript 类型检查
-pnpm test             # Go 测试 + Admin Vitest
+pnpm test             # Go 测试 + Admin Rstest
 pnpm format           # gofmt
 ```
 
@@ -100,15 +95,14 @@ pnpm --filter @marku/admin build
 - Swagger UI：`http://localhost:36580/swagger`
 - OpenAPI：`http://localhost:36580/openapi.yaml`
 - 共享类型：`packages/shared/src/api.d.ts`
-- 纯 HTML 接入示例：`examples/html-blog/README.md`
 - 官网与文档源码：`apps/web/docs`
 
-## 客户端与组件
+## 无头客户端
 
-`@marku/client` 是无 UI 的类型化客户端：
+`marku` 是无 UI 的类型化客户端：
 
 ```ts
-import { MarkuClient } from '@marku/client'
+import { MarkuClient } from 'marku'
 
 const marku = new MarkuClient({
   baseUrl: 'https://api.example.com/api/v1',
@@ -120,34 +114,19 @@ const stats = await post.stats()
 await post.comments.create({ authorName: 'Ada', content: '你好。' })
 ```
 
-`@marku/embed` 提供可直接落地的 Web Component，构建产物会随单二进制分发到
-`/embed/v1/0.3.4/marku-embed.js`：
-
-```html
-<script type="module" src="https://api.example.com/embed/v1/0.3.4/marku-embed.js"></script>
-
-<marku-stats record-view></marku-stats>
-<marku-like></marku-like>
-<marku-comments api="https://api.example.com/api/v1" site-key="mk_your_site_key"></marku-comments>
-```
-
-主题通过 `--marku-*` 变量与 `::part()` 定制，详见
-`apps/web/docs/guide/embed.md`；需要完全自定义 UI 时使用
-`packages/client/README.md`。
+评论区、点赞按钮和统计展示由博客自行实现，界面与样式可以完全自定义。
 
 ## npm 发布
 
-`@marku/client` 与 `@marku/embed` 已配置 `publishConfig`（public）、
+`marku` 已配置 `publishConfig`（public）、
 `exports`、类型声明和 `prepublishOnly` 构建。
 
 ```bash
-# 1. 确认版本号（两个包独立 semver）
-pnpm --filter @marku/client build
-pnpm --filter @marku/embed build
+# 1. 确认版本号
+pnpm --filter marku build
 
 # 2. 登录并发布
 pnpm publish:client
-pnpm publish:embed
 ```
 
 发布前请确认：
@@ -164,7 +143,7 @@ pnpm publish:embed
 - `NPM` 工作流从同一个 commit 构建并发布尚未存在于 npm 的包版本；已存在则跳过。
 - npm 发布使用 GitHub OIDC 和 provenance，无需 `NPM_TOKEN`。
 
-首次使用前，需要在 npmjs.com 为两个包配置 Trusted Publisher：
+首次使用前，需要在 npmjs.com 为 `marku` 配置 Trusted Publisher：
 
 - Provider：GitHub Actions
 - Repository：`zwying0814/marku`
@@ -230,13 +209,8 @@ marku/
 │   ├── admin/        # React 管理后台
 │   └── docs/         # Rspress 文档站
 ├── packages/
-│   ├── client/       # Headless SDK（@marku/client）
-│   ├── embed/        # Web Components（@marku/embed）
+│   ├── client/       # Headless SDK（marku）
 │   └── shared/       # OpenAPI 生成的共享类型
-├── examples/
-│   ├── html-blog/    # 纯 HTML/CSS/JS 接入示例
-│   └── nextjs-blog/  # Next.js 示例（后续版本）
-├── DEVELOPMENT_TASKS.md
 ├── package.json
 └── pnpm-workspace.yaml
 ```
@@ -251,20 +225,19 @@ marku/
 - M5 点赞
 - M6 API 文档与容器化
 - M7 Admin 功能
-- M8 集成示例、文档与 v0.1 发布收口（Next.js 示例不纳入 v0.1）
+- M8 文档与 v0.1 发布收口
 - v0.2.0 单二进制发行（Admin 与 Docs 内置；v0.3 起官网独立部署）
-- M9 集成包：`@marku/client`、`@marku/embed` 与 `/embed/v1` 分发（npm 发布待定）
-- v0.3.0：客户端与组件包发布、官网拆分
-- v0.3.1：修复镜像内缺少 `/embed/v1`，新增 GHCR 多架构镜像发布
-- v0.3.2：默认管理员 `admin` / `123456`，支持登录后修改账号与密码
-
-详细任务见 `DEVELOPMENT_TASKS.md`。
+- M9 集成包：`marku` 无头 SDK
+- v0.3.0：客户端包发布、官网拆分
+- v0.3.1：新增 GHCR 多架构镜像发布
+- v0.3.2：默认管理员支持登录后修改账号与密码
+- 移除 embed 模式，仅保留无头 API 与 `marku`
 
 ## 说明
 
 - 站点凭证统一称为 **Site Key**，它会出现在博客前端，不是 Secret。管理端使用 JWT。
-- 开发模式使用独立 Vite/Rspress 服务；`pnpm build:binary` 只把 Admin 与
-  `@marku/embed` 产物嵌入 Go 二进制。
+- 开发模式使用独立 Rsbuild/Rspress 服务；`pnpm build:binary` 只把 Admin
+  产物嵌入 Go 二进制。
 - `apps/web` 使用 Rspress 构建，产物位于 `apps/web/doc_build`，独立部署。
 - Go module path 暂定为 `marku/api`，确定正式仓库地址后统一替换。
-- Admin 前端质量门禁为 TypeScript 严格模式、Vitest 与生产构建，不引入 ESLint、Oxlint 或 Prettier。
+- Admin 前端质量门禁为 TypeScript 严格模式、Rstest 与生产构建，不引入 ESLint、Oxlint 或 Prettier。

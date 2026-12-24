@@ -47,7 +47,6 @@ export default defineConfig({
           items: [
             { text: '快速开始', link: '/guide/getting-started' },
             { text: '博客接入', link: '/guide/integration' },
-            { text: '纯 HTML 示例', link: '/guide/html-example' },
           ],
         },
         {
@@ -58,10 +57,9 @@ export default defineConfig({
           ],
         },
         {
-          text: 'SDK 与组件',
+          text: '客户端',
           items: [
             { text: 'TypeScript 客户端', link: '/guide/client' },
-            { text: 'Web Component 嵌入', link: '/guide/embed' },
           ],
         },
       ],

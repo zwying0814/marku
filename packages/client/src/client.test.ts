@@ -78,6 +78,39 @@ describe('MarkuClient', () => {
     expect(url.searchParams.get('visitorId')).toBe('visitor-1')
   })
 
+  it('posts batch stats paths and visitor id', async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({ items: [{ path: '/a', views: 3 }, { path: '/b' }] }),
+    )
+    const client = createClient(fetchImpl)
+
+    const stats = await client.statsBatch(['a', '/b/'], { visitorId: 'visitor-2' })
+
+    expect(stats).toHaveLength(2)
+    const [requestUrl, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(new URL(requestUrl).pathname).toBe('/api/v1/public/stats/batch')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(String(init.body))).toEqual({
+      paths: ['/a', '/b'],
+      visitorId: 'visitor-2',
+    })
+  })
+
+  it('posts batch view paths', async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({ items: [{ path: '/a', views: 3 }] }),
+    )
+    const client = createClient(fetchImpl)
+
+    const items = await client.views.batch(['a', '/b/'])
+
+    expect(items).toEqual([{ path: '/a', views: 3 }])
+    const [requestUrl, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(new URL(requestUrl).pathname).toBe('/api/v1/public/views/batch')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(String(init.body))).toEqual({ paths: ['/a', '/b'] })
+  })
+
   it('normalizes paths on comment creation', async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ id: 7, status: 'pending' }))
     const client = createClient(fetchImpl)

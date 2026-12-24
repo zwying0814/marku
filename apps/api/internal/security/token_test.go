@@ -20,12 +20,12 @@ func TestTokenIssueAndParse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse token: %v", err)
 	}
-	adminID, err := claims.AdminID()
+	userID, err := claims.UserID()
 	if err != nil {
-		t.Fatalf("admin id: %v", err)
+		t.Fatalf("user id: %v", err)
 	}
-	if adminID != 42 || claims.Email != "admin@example.com" {
-		t.Fatalf("unexpected claims: id=%d email=%q", adminID, claims.Email)
+	if userID != 42 || claims.Email != "admin@example.com" {
+		t.Fatalf("unexpected claims: id=%d email=%q", userID, claims.Email)
 	}
 }
 

@@ -4,13 +4,13 @@ import "errors"
 
 var (
 	ErrInvalidCredentials     = errors.New("invalid email or password")
-	ErrAuthNotConfigured      = errors.New("authentication is not configured")
-	ErrAdminDisabled          = errors.New("admin account is disabled")
+	ErrAuthNotConfigured      = errors.New("admin authentication is unavailable: MARKU_JWT_SECRET is not configured; set it in apps/api/.env or the deployment environment (at least 16 characters, 32 in production) and restart the API")
+	ErrUserDisabled           = errors.New("user account is disabled")
 	ErrInvalidToken           = errors.New("invalid or expired token")
 	ErrInvalidCurrentPassword = errors.New("current password is incorrect")
 	ErrWeakPassword           = errors.New("new password must be at least 8 characters")
-	ErrInvalidAdminUsername   = errors.New("invalid admin username")
-	ErrUsernameTaken          = errors.New("admin username is already taken")
+	ErrInvalidUsername        = errors.New("invalid username")
+	ErrUsernameTaken          = errors.New("username is already taken")
 	ErrSiteNotFound           = errors.New("site not found")
 	ErrSlugExists             = errors.New("site slug already exists")
 	ErrInvalidSiteInput       = errors.New("invalid site input")

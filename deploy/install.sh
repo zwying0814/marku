@@ -150,7 +150,7 @@ print_result() {
   log "配置文件: ${ENV_FILE}"
   log "数据卷:   ${VOLUME}"
   echo
-  warn "首次部署默认账号: admin / 123456"
+  warn "首次部署默认账号: marku@admin.com / 123456"
   warn "登录后请立即在「账号与安全」中修改账号和密码。"
   if [ "${NEW_ENV:-0}" != "1" ]; then
     log "已沿用现有配置与数据库；默认密码仅在首次初始化时生效。"

@@ -13,75 +13,76 @@ import (
 )
 
 const (
-	DefaultAdminUsername = "admin"
-	DefaultAdminPassword = "123456"
+	DefaultUserEmail    = "marku@admin.com"
+	DefaultUserPassword = "123456"
 )
 
-type UpdateAdminProfileInput struct {
+type UpdateUserProfileInput struct {
 	CurrentPassword string
 	Username        string
 	NewPassword     string
 }
 
-func (s *Service) SeedAdmin() (bool, error) {
-	count, err := s.repository.CountAdmins()
+func (s *Service) SeedUser() (bool, error) {
+	count, err := s.repository.CountUsers()
 	if err != nil {
-		return false, fmt.Errorf("count admins: %w", err)
+		return false, fmt.Errorf("count users: %w", err)
 	}
 	if count > 0 {
 		return false, nil
 	}
 
-	hash, err := security.HashPassword(DefaultAdminPassword)
+	hash, err := security.HashPassword(DefaultUserPassword)
 	if err != nil {
-		return false, fmt.Errorf("hash initial admin password: %w", err)
+		return false, fmt.Errorf("hash initial user password: %w", err)
 	}
 
-	admin := &model.Admin{
-		Email:        DefaultAdminUsername,
+	user := &model.User{
+		Email:        normalizeEmail(DefaultUserEmail),
 		PasswordHash: hash,
 		Nickname:     "Admin",
-		Status:       model.AdminStatusActive,
+		Role:         model.RoleAdmin,
+		Status:       model.UserStatusActive,
 	}
-	if err := s.repository.CreateAdmin(admin); err != nil {
-		return false, fmt.Errorf("create initial admin: %w", err)
+	if err := s.repository.CreateUser(user); err != nil {
+		return false, fmt.Errorf("create initial user: %w", err)
 	}
 	return true, nil
 }
 
-func (s *Service) Login(email, password string) (*model.Admin, string, time.Time, error) {
+func (s *Service) Login(email, password string) (*model.User, string, time.Time, error) {
 	if !s.tokens.Configured() {
 		return nil, "", time.Time{}, ErrAuthNotConfigured
 	}
 
-	admin, err := s.repository.FindAdminByEmail(normalizeEmail(email))
+	user, err := s.repository.FindUserByEmail(normalizeEmail(email))
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, "", time.Time{}, ErrInvalidCredentials
 	}
 	if err != nil {
-		return nil, "", time.Time{}, fmt.Errorf("find admin: %w", err)
+		return nil, "", time.Time{}, fmt.Errorf("find user: %w", err)
 	}
-	if admin.Status != model.AdminStatusActive {
-		return nil, "", time.Time{}, ErrAdminDisabled
+	if user.Status != model.UserStatusActive {
+		return nil, "", time.Time{}, ErrUserDisabled
 	}
-	if !security.CheckPassword(admin.PasswordHash, password) {
+	if !security.CheckPassword(user.PasswordHash, password) {
 		return nil, "", time.Time{}, ErrInvalidCredentials
 	}
 
-	token, expiresAt, err := s.tokens.Issue(admin.ID, admin.Email)
+	token, expiresAt, err := s.tokens.Issue(user.ID, user.Email)
 	if err != nil {
 		return nil, "", time.Time{}, fmt.Errorf("issue token: %w", err)
 	}
 
 	now := time.Now().UTC()
-	if err := s.repository.TouchAdminLogin(admin.ID, now); err == nil {
-		admin.LastLoginAt = &now
+	if err := s.repository.TouchUserLogin(user.ID, now); err == nil {
+		user.LastLoginAt = &now
 	}
 
-	return admin, token, expiresAt, nil
+	return user, token, expiresAt, nil
 }
 
-func (s *Service) Authenticate(token string) (*model.Admin, error) {
+func (s *Service) Authenticate(token string) (*model.User, error) {
 	if !s.tokens.Configured() {
 		return nil, ErrAuthNotConfigured
 	}
@@ -91,29 +92,29 @@ func (s *Service) Authenticate(token string) (*model.Admin, error) {
 		return nil, ErrInvalidToken
 	}
 
-	adminID, err := claims.AdminID()
+	userID, err := claims.UserID()
 	if err != nil {
 		return nil, ErrInvalidToken
 	}
 
-	admin, err := s.repository.FindAdminByID(adminID)
+	user, err := s.repository.FindUserByID(userID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrInvalidToken
 	}
 	if err != nil {
-		return nil, fmt.Errorf("find admin: %w", err)
+		return nil, fmt.Errorf("find user: %w", err)
 	}
-	if admin.Status != model.AdminStatusActive {
-		return nil, ErrAdminDisabled
+	if user.Status != model.UserStatusActive {
+		return nil, ErrUserDisabled
 	}
-	return admin, nil
+	return user, nil
 }
 
-func (s *Service) ChangePassword(admin *model.Admin, currentPassword, newPassword string) error {
-	if admin == nil {
+func (s *Service) ChangePassword(user *model.User, currentPassword, newPassword string) error {
+	if user == nil {
 		return ErrInvalidToken
 	}
-	if !security.CheckPassword(admin.PasswordHash, currentPassword) {
+	if !security.CheckPassword(user.PasswordHash, currentPassword) {
 		return ErrInvalidCurrentPassword
 	}
 	if len(newPassword) < 8 {
@@ -124,39 +125,39 @@ func (s *Service) ChangePassword(admin *model.Admin, currentPassword, newPasswor
 	if err != nil {
 		return fmt.Errorf("hash new password: %w", err)
 	}
-	if err := s.repository.UpdateAdminPassword(admin.ID, hash); err != nil {
-		return fmt.Errorf("update admin password: %w", err)
+	if err := s.repository.UpdateUserPassword(user.ID, hash); err != nil {
+		return fmt.Errorf("update user password: %w", err)
 	}
-	admin.PasswordHash = hash
+	user.PasswordHash = hash
 	return nil
 }
 
-func (s *Service) UpdateAdminProfile(admin *model.Admin, input UpdateAdminProfileInput) (*model.Admin, error) {
-	if admin == nil {
+func (s *Service) UpdateUserProfile(user *model.User, input UpdateUserProfileInput) (*model.User, error) {
+	if user == nil {
 		return nil, ErrInvalidToken
 	}
-	if !security.CheckPassword(admin.PasswordHash, input.CurrentPassword) {
+	if !security.CheckPassword(user.PasswordHash, input.CurrentPassword) {
 		return nil, ErrInvalidCurrentPassword
 	}
 
 	username := normalizeEmail(input.Username)
 	if username == "" {
-		username = admin.Email
+		username = user.Email
 	}
-	if username != admin.Email {
-		if err := validateAdminUsername(username); err != nil {
+	if username != user.Email {
+		if err := validateUsername(username); err != nil {
 			return nil, err
 		}
-		existing, err := s.repository.FindAdminByEmail(username)
+		existing, err := s.repository.FindUserByEmail(username)
 		switch {
-		case err == nil && existing.ID != admin.ID:
+		case err == nil && existing.ID != user.ID:
 			return nil, ErrUsernameTaken
 		case err != nil && !errors.Is(err, gorm.ErrRecordNotFound):
-			return nil, fmt.Errorf("find admin by username: %w", err)
+			return nil, fmt.Errorf("find user by username: %w", err)
 		}
 	}
 
-	passwordHash := admin.PasswordHash
+	passwordHash := user.PasswordHash
 	if input.NewPassword != "" {
 		if len(input.NewPassword) < 8 {
 			return nil, ErrWeakPassword
@@ -168,18 +169,18 @@ func (s *Service) UpdateAdminProfile(admin *model.Admin, input UpdateAdminProfil
 		passwordHash = hash
 	}
 
-	if err := s.repository.UpdateAdminProfile(admin.ID, username, passwordHash); err != nil {
-		return nil, fmt.Errorf("update admin profile: %w", err)
+	if err := s.repository.UpdateUserProfile(user.ID, username, passwordHash); err != nil {
+		return nil, fmt.Errorf("update user profile: %w", err)
 	}
 
-	admin.Email = username
-	admin.PasswordHash = passwordHash
-	return admin, nil
+	user.Email = username
+	user.PasswordHash = passwordHash
+	return user, nil
 }
 
-func validateAdminUsername(username string) error {
+func validateUsername(username string) error {
 	if username == "" || len([]rune(username)) > 64 || strings.ContainsAny(username, " \t\r\n") {
-		return ErrInvalidAdminUsername
+		return ErrInvalidUsername
 	}
 	return nil
 }

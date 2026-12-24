@@ -20,16 +20,16 @@ func writeServiceError(c *gin.Context, err error) {
 		response.Abort(c, response.New(http.StatusUnauthorized, response.CodeUnauthorized, service.ErrInvalidSiteKey.Error()))
 	case errors.Is(err, service.ErrAuthNotConfigured):
 		response.Abort(c, response.New(http.StatusServiceUnavailable, response.CodeUnavailable, service.ErrAuthNotConfigured.Error()))
-	case errors.Is(err, service.ErrAdminDisabled):
-		response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, service.ErrAdminDisabled.Error()))
+	case errors.Is(err, service.ErrUserDisabled):
+		response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, service.ErrUserDisabled.Error()))
 	case errors.Is(err, service.ErrSiteDisabled):
 		response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, service.ErrSiteDisabled.Error()))
 	case errors.Is(err, service.ErrInvalidCurrentPassword):
 		response.Abort(c, response.New(http.StatusBadRequest, response.CodeBadRequest, service.ErrInvalidCurrentPassword.Error()))
 	case errors.Is(err, service.ErrWeakPassword):
 		response.Abort(c, response.New(http.StatusBadRequest, response.CodeBadRequest, service.ErrWeakPassword.Error()))
-	case errors.Is(err, service.ErrInvalidAdminUsername):
-		response.Abort(c, response.New(http.StatusBadRequest, response.CodeBadRequest, service.ErrInvalidAdminUsername.Error()))
+	case errors.Is(err, service.ErrInvalidUsername):
+		response.Abort(c, response.New(http.StatusBadRequest, response.CodeBadRequest, service.ErrInvalidUsername.Error()))
 	case errors.Is(err, service.ErrUsernameTaken):
 		response.Abort(c, response.New(http.StatusConflict, response.CodeConflict, service.ErrUsernameTaken.Error()))
 	case errors.Is(err, service.ErrCommentNotFound):

@@ -12,10 +12,11 @@ import (
 	"marku/api/internal/service"
 )
 
-type adminResponse struct {
+type userResponse struct {
 	ID          uint       `json:"id"`
 	Email       string     `json:"email"`
 	Nickname    string     `json:"nickname"`
+	Role        string     `json:"role"`
 	Status      string     `json:"status"`
 	LastLoginAt *time.Time `json:"lastLoginAt"`
 	CreatedAt   time.Time  `json:"createdAt"`
@@ -46,28 +47,32 @@ func AdminLogin(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
-		admin, token, expiresAt, err := services.Login(request.Email, request.Password)
+		user, token, expiresAt, err := services.Login(request.Email, request.Password)
 		if err != nil {
 			writeServiceError(c, err)
+			return
+		}
+		if !user.IsAdmin() {
+			response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, "admin role required"))
 			return
 		}
 
 		response.OK(c, gin.H{
 			"token":     token,
 			"expiresAt": expiresAt,
-			"admin":     newAdminResponse(admin),
+			"admin":     newUserResponse(user),
 		})
 	}
 }
 
 func AdminMe() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		admin := middleware.GetAdmin(c)
-		if admin == nil {
-			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "admin context missing"))
+		user := middleware.GetUser(c)
+		if user == nil {
+			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "user context missing"))
 			return
 		}
-		response.OK(c, newAdminResponse(admin))
+		response.OK(c, newUserResponse(user))
 	}
 }
 
@@ -79,12 +84,12 @@ func AdminChangePassword(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
-		admin := middleware.GetAdmin(c)
-		if admin == nil {
-			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "admin context missing"))
+		user := middleware.GetUser(c)
+		if user == nil {
+			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "user context missing"))
 			return
 		}
-		if err := services.ChangePassword(admin, request.CurrentPassword, request.NewPassword); err != nil {
+		if err := services.ChangePassword(user, request.CurrentPassword, request.NewPassword); err != nil {
 			writeServiceError(c, err)
 			return
 		}
@@ -101,13 +106,13 @@ func AdminUpdateProfile(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
-		admin := middleware.GetAdmin(c)
-		if admin == nil {
-			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "admin context missing"))
+		user := middleware.GetUser(c)
+		if user == nil {
+			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "user context missing"))
 			return
 		}
 
-		updated, err := services.UpdateAdminProfile(admin, service.UpdateAdminProfileInput{
+		updated, err := services.UpdateUserProfile(user, service.UpdateUserProfileInput{
 			CurrentPassword: request.CurrentPassword,
 			Username:        request.Username,
 			NewPassword:     request.NewPassword,
@@ -117,18 +122,19 @@ func AdminUpdateProfile(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
-		response.OK(c, newAdminResponse(updated))
+		response.OK(c, newUserResponse(updated))
 	}
 }
 
-func newAdminResponse(admin *model.Admin) adminResponse {
-	return adminResponse{
-		ID:          admin.ID,
-		Email:       admin.Email,
-		Nickname:    admin.Nickname,
-		Status:      admin.Status,
-		LastLoginAt: admin.LastLoginAt,
-		CreatedAt:   admin.CreatedAt,
-		UpdatedAt:   admin.UpdatedAt,
+func newUserResponse(user *model.User) userResponse {
+	return userResponse{
+		ID:          user.ID,
+		Email:       user.Email,
+		Nickname:    user.Nickname,
+		Role:        user.Role,
+		Status:      user.Status,
+		LastLoginAt: user.LastLoginAt,
+		CreatedAt:   user.CreatedAt,
+		UpdatedAt:   user.UpdatedAt,
 	}
 }

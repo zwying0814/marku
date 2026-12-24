@@ -28,7 +28,9 @@ func main() {
 
 	slog.SetDefault(logging.New(cfg.Log.Level, cfg.Log.Format))
 	if cfg.Auth.JWTSecret == "" && !cfg.IsProduction() {
-		slog.Warn("MARKU_JWT_SECRET is empty; set it before enabling admin authentication")
+		slog.Warn("admin authentication is unavailable: MARKU_JWT_SECRET is not configured",
+			"fix", "set MARKU_JWT_SECRET in apps/api/.env or the deployment environment (at least 16 characters, 32 in production) and restart the API",
+		)
 	}
 
 	db, err := database.Open(cfg)
@@ -51,14 +53,14 @@ func main() {
 
 	store := repository.New(db)
 	services := service.New(store, cfg)
-	created, err := services.SeedAdmin()
+	created, err := services.SeedUser()
 	if err != nil {
-		slog.Error("seed initial admin", "error", err)
+		slog.Error("seed initial user", "error", err)
 		os.Exit(1)
 	}
 	if created {
-		slog.Warn("default admin created; change the password immediately after login",
-			"username", service.DefaultAdminUsername)
+		slog.Warn("default user created; change the password immediately after login",
+			"email", service.DefaultUserEmail)
 	}
 
 	engine, err := router.New(cfg, db, services)

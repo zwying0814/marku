@@ -366,8 +366,8 @@ func (s *Service) DeleteComment(id uint) error {
 	return nil
 }
 
-func (s *Service) ReplyComment(commentID uint, admin *model.Admin, content string) (*model.Comment, error) {
-	if admin == nil {
+func (s *Service) ReplyComment(commentID uint, user *model.User, content string) (*model.Comment, error) {
+	if user == nil {
 		return nil, ErrInvalidToken
 	}
 
@@ -391,7 +391,7 @@ func (s *Service) ReplyComment(commentID uint, admin *model.Admin, content strin
 		return nil, ErrCommentDepthExceeded
 	}
 
-	nickname := strings.TrimSpace(admin.Nickname)
+	nickname := strings.TrimSpace(user.Nickname)
 	if nickname == "" {
 		nickname = "Admin"
 	}
@@ -400,7 +400,7 @@ func (s *Service) ReplyComment(commentID uint, admin *model.Admin, content strin
 		Path:          parent.Path,
 		ParentID:      &commentID,
 		AuthorName:    nickname,
-		AuthorEmail:   admin.Email,
+		AuthorEmail:   user.Email,
 		AuthorWebsite: "",
 		Content:       normalizedContent,
 		ContentHash:   security.HashContent(normalizedContent),

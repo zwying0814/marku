@@ -23,7 +23,7 @@ Content-Type: application/json
 
 ```json
 {
-  "email": "admin@example.com",
+  "email": "marku@admin.com",
   "password": "your-password"
 }
 ```
@@ -37,8 +37,9 @@ Content-Type: application/json
     "expiresAt": "2026-11-24T16:00:00Z",
     "admin": {
       "id": 1,
-      "email": "admin@example.com",
+      "email": "marku@admin.com",
       "nickname": "Admin",
+      "role": "admin",
       "status": "active",
       "lastLoginAt": "2026-11-24T08:00:00Z",
       "createdAt": "2026-11-01T00:00:00Z",

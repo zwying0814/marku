@@ -2,6 +2,7 @@ package router
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -76,6 +77,70 @@ func TestPageViewSiteIsolation(t *testing.T) {
 	}
 	if len(itemsB) != 1 || itemsB[0].Views != 0 {
 		t.Fatalf("site B saw site A views: %+v", itemsB)
+	}
+}
+
+func TestPageViewBatchPost(t *testing.T) {
+	app := newAdminTestAppWithConfig(t, func(cfg *config.Config) {
+		cfg.View.MaxBatchPaths = 2
+	})
+	token := login(t, app, testAdminEmail, testAdminPassword)
+	_, key := createSite(t, app, token, "Site A", "site-a", nil)
+
+	recordView(t, app, key, "/posts/hello?utm=1", "", "Mozilla/5.0")
+	recordView(t, app, key, "/posts/hello", "", "Mozilla/5.0")
+	recordView(t, app, key, "/about", "", "Mozilla/5.0")
+
+	status, items := postViewsBatch(t, app, key, `{"paths":["/posts/hello/","missing"]}`)
+	if status != http.StatusOK || len(items) != 2 {
+		t.Fatalf("batch post views = status %d items %+v", status, items)
+	}
+	if items[0].Path != "/posts/hello" || items[0].Views != 2 || items[1].Path != "/missing" || items[1].Views != 0 {
+		t.Fatalf("unexpected batch post views: %+v", items)
+	}
+
+	for _, test := range []struct {
+		name    string
+		payload string
+	}{
+		{name: "missing paths", payload: `{}`},
+		{name: "empty paths", payload: `{"paths":[]}`},
+		{name: "invalid json", payload: `{"paths":[`},
+		{name: "too many paths", payload: `{"paths":["/a","/b","/c"]}`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			status, _ := postViewsBatch(t, app, key, test.payload)
+			if status != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400", status)
+			}
+		})
+	}
+}
+
+func TestPageViewBatchPostDefaultLimit(t *testing.T) {
+	app := newAdminTestApp(t)
+	token := login(t, app, testAdminEmail, testAdminPassword)
+	_, key := createSite(t, app, token, "Site A", "site-a", nil)
+
+	paths := make([]string, 100)
+	for i := range paths {
+		paths[i] = fmt.Sprintf("/p/%d", i)
+	}
+	payload, err := json.Marshal(map[string]any{"paths": paths})
+	if err != nil {
+		t.Fatalf("marshal paths: %v", err)
+	}
+	if status, items := postViewsBatch(t, app, key, string(payload)); status != http.StatusOK || len(items) != 100 {
+		t.Fatalf("100 paths batch = status %d items %d", status, len(items))
+	}
+
+	paths = append(paths, "/p/100")
+	payload, err = json.Marshal(map[string]any{"paths": paths})
+	if err != nil {
+		t.Fatalf("marshal paths: %v", err)
+	}
+	if status, _ := postViewsBatch(t, app, key, string(payload)); status != http.StatusBadRequest {
+		t.Fatalf("101 paths batch status = %d, want 400", status)
 	}
 }
 
@@ -222,6 +287,25 @@ func getViews(t *testing.T, app *adminTestApp, key string, paths []string) (int,
 	if recorder.Code == http.StatusOK {
 		if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
 			t.Fatalf("decode views: %v", err)
+		}
+	}
+	return recorder.Code, body.Data.Items
+}
+
+func postViewsBatch(t *testing.T, app *adminTestApp, key, payload string) (int, []pageViewDTO) {
+	t.Helper()
+	recorder := perform(app.engine, http.MethodPost, "/api/v1/public/views/batch",
+		strings.NewReader(payload),
+		map[string]string{"Content-Type": "application/json", "X-Site-Key": key},
+	)
+	var body struct {
+		Data struct {
+			Items []pageViewDTO `json:"items"`
+		} `json:"data"`
+	}
+	if recorder.Code == http.StatusOK {
+		if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+			t.Fatalf("decode batch views: %v", err)
 		}
 	}
 	return recorder.Code, body.Data.Items

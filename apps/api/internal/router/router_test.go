@@ -245,7 +245,7 @@ func newTestApp(t *testing.T, mutate func(*config.Config)) (*gin.Engine, *gorm.D
 		View: config.ViewConfig{
 			DedupeByVisitorDay: false,
 			FilterBots:         false,
-			MaxBatchPaths:      50,
+			MaxBatchPaths:      100,
 		},
 		Log: config.LogConfig{Level: slog.LevelInfo, Format: "text"},
 	}

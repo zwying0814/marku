@@ -14,6 +14,7 @@ import (
 	"marku/api/internal/config"
 	"marku/api/internal/model"
 	"marku/api/internal/response"
+	"marku/api/internal/security"
 	"marku/api/internal/service"
 )
 
@@ -23,10 +24,10 @@ type adminTestApp struct {
 	services *service.Service
 }
 
-const testAdminEmail = "admin"
+const testAdminEmail = service.DefaultUserEmail
 
 var (
-	testAdminPassword = "123456"
+	testAdminPassword = service.DefaultUserPassword
 	testNewPassword   = strings.Repeat("n", 16)
 	testWrongPassword = strings.Repeat("w", 16)
 )
@@ -59,20 +60,21 @@ func TestAdminAuthentication(t *testing.T) {
 	var meBody struct {
 		Data struct {
 			Email  string `json:"email"`
+			Role   string `json:"role"`
 			Status string `json:"status"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(me.Body.Bytes(), &meBody); err != nil {
 		t.Fatalf("decode me response: %v", err)
 	}
-	if meBody.Data.Email != testAdminEmail || meBody.Data.Status != model.AdminStatusActive {
+	if meBody.Data.Email != testAdminEmail || meBody.Data.Role != model.RoleAdmin || meBody.Data.Status != model.UserStatusActive {
 		t.Fatalf("unexpected me response: %+v", meBody.Data)
 	}
 
-	if err := app.db.Model(&model.Admin{}).
+	if err := app.db.Model(&model.User{}).
 		Where("email = ?", testAdminEmail).
-		Update("status", model.AdminStatusDisabled).Error; err != nil {
-		t.Fatalf("disable admin: %v", err)
+		Update("status", model.UserStatusDisabled).Error; err != nil {
+		t.Fatalf("disable user: %v", err)
 	}
 
 	disabled := perform(app.engine, http.MethodGet, "/api/v1/admin/auth/me", nil, authHeaders(token))
@@ -80,6 +82,107 @@ func TestAdminAuthentication(t *testing.T) {
 		t.Fatalf("disabled admin status = %d, want 403", disabled.Code)
 	}
 	assertErrorCode(t, disabled, response.CodeForbidden)
+}
+
+func TestAdminAuthenticationUnavailableWithoutJWTSecret(t *testing.T) {
+	app := newAdminTestAppWithConfig(t, func(cfg *config.Config) {
+		cfg.Auth.JWTSecret = ""
+	})
+
+	recorder := perform(app.engine, http.MethodPost, "/api/v1/admin/auth/login",
+		strings.NewReader(loginJSON(testAdminEmail, testAdminPassword)),
+		map[string]string{"Content-Type": "application/json"},
+	)
+	if recorder.Code != http.StatusServiceUnavailable {
+		t.Fatalf("login without jwt secret status = %d, want 503", recorder.Code)
+	}
+
+	var body response.Envelope
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode error response: %v", err)
+	}
+	if body.Code != response.CodeUnavailable || !strings.Contains(body.Message, "MARKU_JWT_SECRET") {
+		t.Fatalf("unexpected unavailable response: code=%d message=%q", body.Code, body.Message)
+	}
+	if !strings.Contains(body.Message, "restart the API") {
+		t.Fatalf("error message should explain how to recover: %q", body.Message)
+	}
+}
+
+func TestUserSeedAndRoles(t *testing.T) {
+	app := newAdminTestApp(t)
+
+	if !app.db.Migrator().HasTable("users") {
+		t.Fatal("expected users table")
+	}
+	if app.db.Migrator().HasTable("admins") {
+		t.Fatal("legacy admins table should not be created")
+	}
+
+	var user model.User
+	if err := app.db.Where("email = ?", testAdminEmail).First(&user).Error; err != nil {
+		t.Fatalf("find seeded user: %v", err)
+	}
+	if user.Role != model.RoleAdmin || user.Status != model.UserStatusActive || user.Nickname != "Admin" {
+		t.Fatalf("unexpected seeded user: %+v", user)
+	}
+	if user.PasswordHash == testAdminPassword || !security.CheckPassword(user.PasswordHash, testAdminPassword) {
+		t.Fatal("seeded password must be stored as a bcrypt hash")
+	}
+
+	created, err := app.services.SeedUser()
+	if err != nil || created {
+		t.Fatalf("second seed = %v, %v; want false, nil", created, err)
+	}
+
+	member := &model.User{Email: "reader@example.com", PasswordHash: "hash", Nickname: "Reader"}
+	if err := app.db.Create(member).Error; err != nil {
+		t.Fatalf("create member: %v", err)
+	}
+	var stored model.User
+	if err := app.db.First(&stored, member.ID).Error; err != nil {
+		t.Fatalf("find member: %v", err)
+	}
+	if stored.Role != model.RoleUser {
+		t.Fatalf("default role = %q, want %q", stored.Role, model.RoleUser)
+	}
+}
+
+func TestAdminRoleEnforcement(t *testing.T) {
+	app := newAdminTestApp(t)
+	token := login(t, app, testAdminEmail, testAdminPassword)
+
+	for _, role := range []string{model.RoleUser, model.RoleGuest} {
+		t.Run(role, func(t *testing.T) {
+			if err := app.db.Model(&model.User{}).
+				Where("email = ?", testAdminEmail).
+				Update("role", role).Error; err != nil {
+				t.Fatalf("update role: %v", err)
+			}
+			t.Cleanup(func() {
+				if err := app.db.Model(&model.User{}).
+					Where("email = ?", testAdminEmail).
+					Update("role", model.RoleAdmin).Error; err != nil {
+					t.Fatalf("restore role: %v", err)
+				}
+			})
+
+			me := perform(app.engine, http.MethodGet, "/api/v1/admin/auth/me", nil, authHeaders(token))
+			if me.Code != http.StatusForbidden {
+				t.Fatalf("role %q me status = %d, want 403", role, me.Code)
+			}
+			assertErrorCode(t, me, response.CodeForbidden)
+
+			loginResp := perform(app.engine, http.MethodPost, "/api/v1/admin/auth/login",
+				strings.NewReader(loginJSON(testAdminEmail, testAdminPassword)),
+				map[string]string{"Content-Type": "application/json"},
+			)
+			if loginResp.Code != http.StatusForbidden {
+				t.Fatalf("role %q login status = %d, want 403", role, loginResp.Code)
+			}
+			assertErrorCode(t, loginResp, response.CodeForbidden)
+		})
+	}
 }
 
 func TestAdminChangePassword(t *testing.T) {
@@ -109,7 +212,7 @@ func TestAdminChangePassword(t *testing.T) {
 
 func TestAdminUpdateProfile(t *testing.T) {
 	app := newAdminTestApp(t)
-	token := login(t, app, "admin", "123456")
+	token := login(t, app, testAdminEmail, testAdminPassword)
 
 	headers := authHeaders(token)
 	headers["Content-Type"] = "application/json"
@@ -134,7 +237,7 @@ func TestAdminUpdateProfile(t *testing.T) {
 	}
 
 	oldLogin := perform(app.engine, http.MethodPost, "/api/v1/admin/auth/login",
-		strings.NewReader(loginJSON("admin", "123456")),
+		strings.NewReader(loginJSON(testAdminEmail, testAdminPassword)),
 		map[string]string{"Content-Type": "application/json"},
 	)
 	if oldLogin.Code != http.StatusUnauthorized {
@@ -339,8 +442,8 @@ func newAdminTestAppWithConfig(t *testing.T, mutate func(*config.Config)) *admin
 			mutate(cfg)
 		}
 	})
-	if _, err := services.SeedAdmin(); err != nil {
-		t.Fatalf("seed admin: %v", err)
+	if _, err := services.SeedUser(); err != nil {
+		t.Fatalf("seed user: %v", err)
 	}
 
 	return &adminTestApp{

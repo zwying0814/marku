@@ -120,6 +120,22 @@ export class MarkuClient {
     return data?.items ?? []
   }
 
+  async statsBatch(
+    paths: string | string[],
+    options: RequestOptions & { visitorId?: string } = {},
+  ): Promise<PageStats[]> {
+    const list = (Array.isArray(paths) ? paths : [paths]).map(normalizePath)
+    if (list.length === 0) return []
+
+    const visitorId = options.visitorId ?? this.optionalVisitorId()
+    const data = await this.request<{ items?: PageStats[] }>('/public/stats/batch', {
+      ...options,
+      method: 'POST',
+      body: { paths: list, visitorId },
+    })
+    return data?.items ?? []
+  }
+
   async pageStats(path: string, options: RequestOptions = {}): Promise<PageStats> {
     const [stats] = await this.stats(path, options)
     return stats ?? { path: normalizePath(path) }
@@ -186,6 +202,20 @@ export class MarkuClient {
       const data = await this.request<{ items?: PageViewItem[] }>('/public/views', {
         ...options,
         query: { paths: list },
+      })
+      return data?.items ?? []
+    },
+
+    batch: async (
+      paths: string | string[],
+      options: RequestOptions = {},
+    ): Promise<PageViewItem[]> => {
+      const list = (Array.isArray(paths) ? paths : [paths]).map(normalizePath)
+      if (list.length === 0) return []
+      const data = await this.request<{ items?: PageViewItem[] }>('/public/views/batch', {
+        ...options,
+        method: 'POST',
+        body: { paths: list },
       })
       return data?.items ?? []
     },

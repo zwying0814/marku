@@ -12,7 +12,7 @@ import (
 	"marku/api/internal/service"
 )
 
-const adminContextKey = "marku.admin"
+const userContextKey = "marku.user"
 
 func AdminAuth(services *service.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -23,13 +23,13 @@ func AdminAuth(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
-		admin, err := services.Authenticate(parts[1])
+		user, err := services.Authenticate(parts[1])
 		switch {
 		case errors.Is(err, service.ErrAuthNotConfigured):
-			response.Abort(c, response.New(http.StatusServiceUnavailable, response.CodeUnavailable, "authentication is not configured"))
+			response.Abort(c, response.New(http.StatusServiceUnavailable, response.CodeUnavailable, service.ErrAuthNotConfigured.Error()))
 			return
-		case errors.Is(err, service.ErrAdminDisabled):
-			response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, "admin account is disabled"))
+		case errors.Is(err, service.ErrUserDisabled):
+			response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, "user account is disabled"))
 			return
 		case errors.Is(err, service.ErrInvalidToken):
 			abortUnauthorized(c, "invalid or expired token")
@@ -39,18 +39,23 @@ func AdminAuth(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
-		c.Set(adminContextKey, admin)
+		if !user.IsAdmin() {
+			response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, "admin role required"))
+			return
+		}
+
+		c.Set(userContextKey, user)
 		c.Next()
 	}
 }
 
-func GetAdmin(c *gin.Context) *model.Admin {
-	value, ok := c.Get(adminContextKey)
+func GetUser(c *gin.Context) *model.User {
+	value, ok := c.Get(userContextKey)
 	if !ok {
 		return nil
 	}
-	admin, _ := value.(*model.Admin)
-	return admin
+	user, _ := value.(*model.User)
+	return user
 }
 
 func abortUnauthorized(c *gin.Context, message string) {

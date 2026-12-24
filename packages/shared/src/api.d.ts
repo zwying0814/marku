@@ -1145,6 +1145,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/views/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batch page views via POST body */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PathsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnvelopeBase"] & {
+                            data?: components["schemas"]["PageViewList"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/likes": {
         parameters: {
             query?: never;
@@ -1307,6 +1350,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/stats/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aggregate page stats via POST body */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StatsBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnvelopeBase"] & {
+                            data?: components["schemas"]["PublicStatsList"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1323,9 +1409,14 @@ export interface components {
         Admin: {
             /** Format: uint64 */
             id?: number;
-            /** @description 管理员登录账号。默认 `admin`。 */
+            /** @description 用户登录邮箱。默认 `marku@admin.com`。 */
             email?: string;
             nickname?: string;
+            /**
+             * @description 用户角色：普通用户 `user`、管理员 `admin`、游客 `guest`。
+             * @enum {string}
+             */
+            role?: "admin" | "user" | "guest";
             /** @enum {string} */
             status?: "active" | "disabled";
             /** Format: date-time */
@@ -1337,8 +1428,8 @@ export interface components {
         };
         LoginRequest: {
             /**
-             * @description 管理员登录账号。首次部署默认为 `admin`。
-             * @example admin
+             * @description 用户登录邮箱。首次部署默认为 `marku@admin.com`。
+             * @example marku@admin.com
              */
             email: string;
             password: string;
@@ -1522,6 +1613,25 @@ export interface components {
             /** Format: uint64 */
             uniqueViews?: number;
             recorded?: boolean;
+        };
+        PathsRequest: {
+            /**
+             * @example [
+             *       "/posts/hello",
+             *       "/about"
+             *     ]
+             */
+            paths: string[];
+        };
+        StatsBatchRequest: {
+            /**
+             * @example [
+             *       "/posts/hello",
+             *       "/about"
+             *     ]
+             */
+            paths: string[];
+            visitorId?: string;
         };
         LikeRequest: {
             path: string;

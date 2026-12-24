@@ -69,13 +69,12 @@ func New(cfg config.Config, db *gorm.DB, services *service.Service, options ...O
 	engine.GET("/swagger", handler.SwaggerUI)
 	engine.GET("/swagger/", handler.SwaggerUI)
 
-	var embeddedUI *webui.UI
+	var webUI *webui.UI
 	if !settings.disableWebUI {
-		embeddedUI = settings.webUI
-		if embeddedUI == nil {
-			embeddedUI = webui.Default()
+		webUI = settings.webUI
+		if webUI == nil {
+			webUI = webui.Default()
 		}
-		embeddedUI.Register(engine)
 	}
 
 	api := engine.Group("/api/v1")
@@ -120,14 +119,16 @@ func New(cfg config.Config, db *gorm.DB, services *service.Service, options ...O
 	public.GET("/comments/count", handler.PublicCommentCount(services))
 	public.POST("/views", handler.RecordPublicView(services))
 	public.GET("/views", handler.GetPublicViews(services))
+	public.POST("/views/batch", handler.BatchPublicViews(services))
 	public.POST("/likes", handler.TogglePublicLike(services))
 	public.PUT("/likes", handler.SetPublicLike(services))
 	public.DELETE("/likes", handler.UnsetPublicLike(services))
 	public.GET("/likes", handler.GetPublicLike(services))
 	public.GET("/stats", handler.GetPublicPageStats(services))
+	public.POST("/stats/batch", handler.BatchPublicPageStats(services))
 
 	engine.NoRoute(func(c *gin.Context) {
-		if embeddedUI != nil && embeddedUI.HandleNoRoute(c) {
+		if webUI != nil && webUI.HandleNoRoute(c) {
 			return
 		}
 		response.Abort(c, response.New(http.StatusNotFound, response.CodeNotFound, "not found"))

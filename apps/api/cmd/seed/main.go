@@ -50,12 +50,12 @@ func main() {
 
 	store := repository.New(db)
 	services := service.New(store, cfg)
-	if created, err := services.SeedAdmin(); err != nil {
-		slog.Error("seed initial admin", "error", err)
+	if created, err := services.SeedUser(); err != nil {
+		slog.Error("seed initial user", "error", err)
 		os.Exit(1)
 	} else if created {
-		slog.Warn("default admin created; change the password immediately after login",
-			"username", service.DefaultAdminUsername)
+		slog.Warn("default user created; change the password immediately after login",
+			"email", service.DefaultUserEmail)
 	}
 
 	demos := []demoSite{

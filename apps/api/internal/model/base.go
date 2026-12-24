@@ -10,7 +10,7 @@ type Base struct {
 
 func MigrationModels() []any {
 	return []any{
-		&Admin{},
+		&User{},
 		&Site{},
 		&Comment{},
 		&PageStat{},

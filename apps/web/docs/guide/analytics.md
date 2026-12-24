@@ -66,7 +66,21 @@ GET /api/v1/public/views?paths=/posts/hello,/posts/second
 X-Site-Key: mk_your_site_key
 ```
 
-单次最多 50 个路径，可用 `MARKU_VIEW_MAX_BATCH_PATHS` 调整。
+路径较多或较长时使用 POST，将 `paths` 放在 JSON 请求体中，避免 URL 过长：
+
+```http
+POST /api/v1/public/views/batch
+X-Site-Key: mk_your_site_key
+Content-Type: application/json
+```
+
+```json
+{
+  "paths": ["/posts/hello", "/posts/second"]
+}
+```
+
+单次最多 `MARKU_VIEW_MAX_BATCH_PATHS` 个路径（默认 100，范围 1–100）。
 
 ## 点赞
 
@@ -129,6 +143,21 @@ X-Site-Key: mk_your_site_key
 ```
 
 适合文章列表页一次性获取多篇文章的互动数据。
+
+路径较多时使用 POST：
+
+```http
+POST /api/v1/public/stats/batch
+X-Site-Key: mk_your_site_key
+Content-Type: application/json
+```
+
+```json
+{
+  "paths": ["/posts/hello", "/about"],
+  "visitorId": "1f46c3f4-1b7c-4cea-9a52-5c66ee7f4bb5"
+}
+```
 
 ## 管理端数据
 

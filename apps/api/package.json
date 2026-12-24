@@ -3,7 +3,7 @@
   "version": "0.3.2",
   "private": true,
   "scripts": {
-    "dev": "go run ./cmd/server",
+    "dev": "go tool air -c .air.toml",
     "migrate": "go run ./cmd/migrate",
     "seed": "go run ./cmd/seed",
     "build": "go build -o bin/marku-api ./cmd/server",

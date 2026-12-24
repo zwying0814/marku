@@ -16,6 +16,10 @@ type recordViewRequest struct {
 	VisitorID string `json:"visitorId"`
 }
 
+type batchViewsRequest struct {
+	Paths []string `json:"paths"`
+}
+
 func RecordPublicView(services *service.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		site := middleware.GetSite(c)
@@ -50,6 +54,29 @@ func GetPublicViews(services *service.Service) gin.HandlerFunc {
 		paths := collectPathQuery(c)
 
 		items, err := services.GetPageViews(site.ID, paths)
+		if err != nil {
+			writeServiceError(c, err)
+			return
+		}
+		response.OK(c, gin.H{"items": items})
+	}
+}
+
+func BatchPublicViews(services *service.Service) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		site := middleware.GetSite(c)
+		if site == nil {
+			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "site context missing"))
+			return
+		}
+
+		var request batchViewsRequest
+		if err := c.ShouldBindJSON(&request); err != nil {
+			writeBadRequest(c, "invalid request body")
+			return
+		}
+
+		items, err := services.GetPageViews(site.ID, request.Paths)
 		if err != nil {
 			writeServiceError(c, err)
 			return

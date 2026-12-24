@@ -18,7 +18,7 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-func (c Claims) AdminID() (uint, error) {
+func (c Claims) UserID() (uint, error) {
 	value, err := strconv.ParseUint(c.Subject, 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("invalid subject: %w", err)
@@ -42,7 +42,7 @@ func (m *TokenManager) Configured() bool {
 	return len(m.secret) > 0
 }
 
-func (m *TokenManager) Issue(adminID uint, email string) (string, time.Time, error) {
+func (m *TokenManager) Issue(userID uint, email string) (string, time.Time, error) {
 	if !m.Configured() {
 		return "", time.Time{}, ErrTokenNotConfigured
 	}
@@ -52,7 +52,7 @@ func (m *TokenManager) Issue(adminID uint, email string) (string, time.Time, err
 	claims := Claims{
 		Email: email,
 		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   strconv.FormatUint(uint64(adminID), 10),
+			Subject:   strconv.FormatUint(uint64(userID), 10),
 			Issuer:    tokenIssuer,
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(expiresAt),

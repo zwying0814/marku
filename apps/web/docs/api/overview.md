@@ -72,12 +72,14 @@ JWT 由管理员登录接口签发，默认有效期 8 小时。
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
 | `GET` | `/public/site` | 当前站点公开配置 |
-| `GET` | `/public/stats` | 批量页面互动统计 |
+| `GET` | `/public/stats` | 批量页面互动统计（query 参数） |
+| `POST` | `/public/stats/batch` | 批量页面互动统计（JSON body，推荐大批量） |
 | `GET` | `/public/comments` | 已通过评论树 |
 | `POST` | `/public/comments` | 提交评论 |
 | `GET` | `/public/comments/count` | 已通过评论数 |
 | `POST` | `/public/views` | 记录浏览量 |
-| `GET` | `/public/views` | 批量读取浏览量 |
+| `GET` | `/public/views` | 批量读取浏览量（query 参数） |
+| `POST` | `/public/views/batch` | 批量读取浏览量（JSON body，推荐大批量） |
 | `GET` | `/public/likes` | 读取点赞状态 |
 | `PUT` | `/public/likes` | 点赞 |
 | `DELETE` | `/public/likes` | 取消点赞 |

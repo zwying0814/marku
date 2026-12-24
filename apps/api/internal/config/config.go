@@ -204,7 +204,7 @@ func loadFrom(lookup lookupFunc) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	viewMaxBatchPaths, err := intEnv(lookup, "MARKU_VIEW_MAX_BATCH_PATHS", 50)
+	viewMaxBatchPaths, err := intEnv(lookup, "MARKU_VIEW_MAX_BATCH_PATHS", 100)
 	if err != nil {
 		return Config{}, err
 	}

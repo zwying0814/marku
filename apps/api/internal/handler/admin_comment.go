@@ -192,9 +192,9 @@ func ReplyComment(services *service.Service) gin.HandlerFunc {
 		if !ok {
 			return
 		}
-		admin := middleware.GetAdmin(c)
-		if admin == nil {
-			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "admin context missing"))
+		user := middleware.GetUser(c)
+		if user == nil {
+			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "user context missing"))
 			return
 		}
 
@@ -204,7 +204,7 @@ func ReplyComment(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
-		comment, err := services.ReplyComment(commentID, admin, request.Content)
+		comment, err := services.ReplyComment(commentID, user, request.Content)
 		if err != nil {
 			writeServiceError(c, err)
 			return

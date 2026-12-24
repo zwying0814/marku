@@ -38,8 +38,22 @@ GET /api/v1/public/stats?paths=/posts/hello,/about&visitorId=...
 
 | 参数 | 必填 | 说明 |
 | --- | --- | --- |
-| `paths` | 是 | 逗号分隔或重复参数，单次最多 50 个路径 |
+| `paths` | 是 | 逗号分隔或重复参数，默认最多 100 个路径 |
 | `visitorId` | 否 | 用于返回当前访客的 `liked` |
+
+路径较多时推荐使用 POST，将 `paths` 放在 JSON 请求体中：
+
+```http
+POST /api/v1/public/stats/batch
+Content-Type: application/json
+```
+
+```json
+{
+  "paths": ["/posts/hello", "/about"],
+  "visitorId": "1f46c3f4-1b7c-4cea-9a52-5c66ee7f4bb5"
+}
+```
 
 响应 `data.items[]`：
 
@@ -185,6 +199,19 @@ Content-Type: application/json
 GET /api/v1/public/views?paths=/posts/hello,/posts/second
 ```
 
+路径较多时推荐使用 POST，将 `paths` 放在 JSON 请求体中：
+
+```http
+POST /api/v1/public/views/batch
+Content-Type: application/json
+```
+
+```json
+{
+  "paths": ["/posts/hello", "/posts/second"]
+}
+```
+
 ```json
 {
   "items": [
@@ -196,6 +223,8 @@ GET /api/v1/public/views?paths=/posts/hello,/posts/second
   ]
 }
 ```
+
+单次最多 `MARKU_VIEW_MAX_BATCH_PATHS` 个路径（默认 100，范围 1–100），缺失路径返回 0。
 
 ## 点赞
 

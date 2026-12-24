@@ -199,9 +199,13 @@ components:
           format: uint64
         email:
           type: string
-          description: 管理员登录账号。默认 `admin`。
+          description: 用户登录邮箱。默认 `marku@admin.com`。
         nickname:
           type: string
+        role:
+          type: string
+          enum: [admin, user, guest]
+          description: 用户角色：普通用户 `user`、管理员 `admin`、游客 `guest`。
         status:
           type: string
           enum: [active, disabled]
@@ -221,8 +225,8 @@ components:
       properties:
         email:
           type: string
-          description: 管理员登录账号。首次部署默认为 `admin`。
-          example: admin
+          description: 用户登录邮箱。首次部署默认为 `marku@admin.com`。
+          example: "marku@admin.com"
         password:
           type: string
           minLength: 1
@@ -558,6 +562,27 @@ components:
           format: uint64
         recorded:
           type: boolean
+    PathsRequest:
+      type: object
+      required: [paths]
+      properties:
+        paths:
+          type: array
+          items:
+            type: string
+          example: [/posts/hello, /about]
+    StatsBatchRequest:
+      type: object
+      required: [paths]
+      properties:
+        paths:
+          type: array
+          items:
+            type: string
+          example: [/posts/hello, /about]
+        visitorId:
+          type: string
+          maxLength: 128
     LikeRequest:
       type: object
       required: [path, visitorId]
@@ -1399,6 +1424,32 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/RecordViewResult'
+  /api/v1/public/views/batch:
+    post:
+      tags: [Public]
+      summary: Batch page views via POST body
+      security:
+        - SiteKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PathsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/EnvelopeBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PageViewList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /api/v1/public/likes:
     get:
       tags: [Public]
@@ -1498,6 +1549,32 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PathsQuery'
         - $ref: '#/components/parameters/VisitorIDQuery'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/EnvelopeBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PublicStatsList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/public/stats/batch:
+    post:
+      tags: [Public]
+      summary: Aggregate page stats via POST body
+      security:
+        - SiteKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatsBatchRequest'
       responses:
         '200':
           description: OK

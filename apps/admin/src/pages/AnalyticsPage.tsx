@@ -9,7 +9,7 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'wouter'
 
 import { PageHeader } from '@/components/PageHeader'
 import { StatCard } from '@/components/StatCard'

@@ -16,8 +16,8 @@ import {
   X,
 } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { toast } from 'sonner'
+import { toast } from 'react-hot-toast'
+import { Link, useSearchParams } from 'wouter'
 
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'

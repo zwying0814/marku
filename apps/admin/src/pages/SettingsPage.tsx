@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { toast } from 'react-hot-toast'
 import { z } from 'zod'
 
 import { PageHeader } from '@/components/PageHeader'
@@ -60,7 +60,6 @@ export function SettingsPage() {
     register,
     handleSubmit,
     reset,
-    setError,
     formState: { errors },
   } = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
@@ -101,11 +100,7 @@ export function SettingsPage() {
       })
       toast.success('账号信息已更新')
     },
-    onError: (error) => {
-      const message = extractErrorMessage(error)
-      setError('root', { message })
-      toast.error(message)
-    },
+    onError: (error) => toast.error(extractErrorMessage(error)),
   })
 
   return (
@@ -268,11 +263,6 @@ export function SettingsPage() {
                   <FieldError message={errors.confirmPassword?.message} />
                 </div>
               </div>
-              {errors.root?.message ? (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs font-medium text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
-                  {errors.root.message}
-                </div>
-              ) : null}
               <div className="flex justify-end">
                 <Button type="submit" loading={profileMutation.isPending}>
                   保存修改

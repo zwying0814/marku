@@ -10,8 +10,8 @@ import {
   Settings,
   X,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useLocation } from 'wouter'
 
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
@@ -38,17 +38,26 @@ const pageTitles: Record<string, string> = {
 }
 
 function usePageTitle() {
-  const { pathname } = useLocation()
+  const [pathname] = useLocation()
   if (pageTitles[pathname]) return pageTitles[pathname]
   if (pathname.startsWith('/sites/')) return '站点详情'
   return '工作台'
 }
 
-export function AdminLayout() {
+function isNavigationActive(
+  pathname: string,
+  target: string,
+  exact = false,
+) {
+  if (target === '/') return pathname === '/'
+  if (exact) return pathname === target
+  return pathname === target || pathname.startsWith(`${target}/`)
+}
+
+export function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
-  const location = useLocation()
-  const navigate = useNavigate()
+  const [pathname, navigate] = useLocation()
   const title = usePageTitle()
   const admin = useAuthStore((state) => state.admin)
   const setAdmin = useAuthStore((state) => state.setAdmin)
@@ -71,7 +80,7 @@ export function AdminLayout() {
   useEffect(() => {
     setMobileOpen(false)
     setUserMenuOpen(false)
-  }, [location.pathname])
+  }, [pathname])
 
   function handleLogout() {
     logout()
@@ -99,8 +108,8 @@ export function AdminLayout() {
         )}
       >
         <div className="flex items-center justify-between px-2">
-          <NavLink to="/" className="flex items-center gap-3">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white shadow-lg shadow-indigo-500/20">
+          <Link href="/" className="flex items-center gap-3">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white shadow-lg shadow-indigo-500/20">
               M
             </span>
             <span>
@@ -111,7 +120,7 @@ export function AdminLayout() {
                 Headless blog API
               </span>
             </span>
-          </NavLink>
+          </Link>
           <Button
             type="button"
             variant="ghost"
@@ -127,19 +136,21 @@ export function AdminLayout() {
         <nav className="mt-8 space-y-1" aria-label="主导航">
           {navigation.map((item) => {
             const Icon = item.icon
+            const isActive = isNavigationActive(
+              pathname,
+              item.to,
+              item.end,
+            )
             return (
-              <NavLink
+              <Link
                 key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  cn(
-                    'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                    isActive
-                      ? 'bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white',
-                  )
-                }
+                href={item.to}
+                className={cn(
+                  'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
+                  isActive
+                    ? 'bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white',
+                )}
               >
                 <Icon className="size-4" />
                 <span className="flex-1">{item.name}</span>
@@ -148,7 +159,7 @@ export function AdminLayout() {
                     {pendingComments > 99 ? '99+' : pendingComments}
                   </span>
                 ) : null}
-              </NavLink>
+              </Link>
             )
           })}
         </nav>
@@ -196,15 +207,12 @@ export function AdminLayout() {
               </h1>
             </div>
             {pendingComments > 0 ? (
-              <NavLink
-                to="/comments?status=pending"
-                className="hidden sm:block"
-              >
+              <Link href="/comments?status=pending" className="hidden sm:block">
                 <Badge variant="warning">
                   <MessageSquare className="size-3" />
                   {pendingComments} 条待审核
                 </Badge>
-              </NavLink>
+              </Link>
             ) : null}
           </div>
 
@@ -218,7 +226,7 @@ export function AdminLayout() {
                 aria-expanded={userMenuOpen}
                 onClick={() => setUserMenuOpen((open) => !open)}
               >
-                <span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-slate-800 to-slate-950 text-[11px] font-semibold text-white dark:from-indigo-500 dark:to-violet-600">
+                <span className="flex size-8 items-center justify-center rounded-full bg-linear-to-br from-slate-800 to-slate-950 text-[11px] font-semibold text-white dark:from-indigo-500 dark:to-violet-600">
                   {getInitials(displayName)}
                 </span>
                 <span className="hidden max-w-32 truncate text-xs font-medium text-slate-700 sm:block dark:text-slate-200">
@@ -247,14 +255,14 @@ export function AdminLayout() {
                         {admin?.email}
                       </p>
                     </div>
-                    <NavLink
-                      to="/settings"
+                    <Link
+                      href="/settings"
                       role="menuitem"
                       className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                     >
                       <Settings className="size-4" />
                       账号设置
-                    </NavLink>
+                    </Link>
                     <button
                       type="button"
                       role="menuitem"
@@ -273,7 +281,7 @@ export function AdminLayout() {
 
         <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">
           <div className="mx-auto max-w-7xl">
-            <Outlet />
+            {children}
           </div>
         </main>
       </div>

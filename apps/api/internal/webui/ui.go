@@ -14,81 +14,21 @@ import (
 //go:embed all:admin-dist
 var adminAssets embed.FS
 
-//go:embed all:embed-dist
-var embedAssets embed.FS
-
 type UI struct {
 	admin          fs.FS
-	embed          fs.FS
 	adminAvailable bool
-	embedAvailable bool
 }
 
 func Default() *UI {
 	admin, _ := fs.Sub(adminAssets, "admin-dist")
-	embedFS, _ := fs.Sub(embedAssets, "embed-dist")
-	return New(admin, embedFS)
+	return New(admin)
 }
 
-func New(admin fs.FS, embedFS ...fs.FS) *UI {
-	var embedAssets fs.FS
-	if len(embedFS) > 0 {
-		embedAssets = embedFS[0]
-	}
+func New(admin fs.FS) *UI {
 	return &UI{
 		admin:          admin,
-		embed:          embedAssets,
 		adminAvailable: fileExists(admin, "index.html"),
-		embedAvailable: fileExists(embedAssets, "marku-embed.js"),
 	}
-}
-
-func (u *UI) Register(engine *gin.Engine) {
-	if !u.embedAvailable {
-		return
-	}
-	engine.GET("/embed/v1/*filepath", u.serveEmbed)
-	engine.HEAD("/embed/v1/*filepath", u.serveEmbed)
-}
-
-func (u *UI) serveEmbed(c *gin.Context) {
-	rel, ok := cleanPath(c.Param("filepath"))
-	if !ok || rel == "" {
-		http.NotFound(c.Writer, c.Request)
-		return
-	}
-
-	c.Header("Access-Control-Allow-Origin", "*")
-	if serveFileWithCache(c, u.embed, rel, http.StatusOK, embedCacheControl(rel)) {
-		return
-	}
-	http.NotFound(c.Writer, c.Request)
-}
-
-func embedCacheControl(rel string) string {
-	segment, _, _ := strings.Cut(rel, "/")
-	if isVersionSegment(segment) {
-		return "public, max-age=31536000, immutable"
-	}
-	return "no-cache"
-}
-
-func isVersionSegment(value string) bool {
-	parts := strings.Split(value, ".")
-	if len(parts) != 3 {
-		return false
-	}
-	for _, part := range parts {
-		if part == "" {
-			return false
-		}
-		for _, char := range part {
-			if char < '0' || char > '9' {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 func (u *UI) HandleNoRoute(c *gin.Context) bool {
@@ -119,10 +59,6 @@ func (u *UI) serveAdmin(c *gin.Context) bool {
 }
 
 func serveFile(c *gin.Context, fsys fs.FS, name string, status int) bool {
-	return serveFileWithCache(c, fsys, name, status, "")
-}
-
-func serveFileWithCache(c *gin.Context, fsys fs.FS, name string, status int, cacheControl string) bool {
 	if fsys == nil || !fs.ValidPath(name) {
 		return false
 	}
@@ -138,17 +74,13 @@ func serveFileWithCache(c *gin.Context, fsys fs.FS, name string, status int, cac
 	c.Header("Content-Type", contentType)
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
-	if cacheControl != "" {
-		c.Header("Cache-Control", cacheControl)
-	} else {
-		switch {
-		case strings.HasSuffix(name, ".html"):
-			c.Header("Cache-Control", "no-cache")
-		case strings.HasPrefix(name, "assets/"), strings.HasPrefix(name, "static/"):
-			c.Header("Cache-Control", "public, max-age=31536000, immutable")
-		default:
-			c.Header("Cache-Control", "public, max-age=3600")
-		}
+	switch {
+	case strings.HasSuffix(name, ".html"):
+		c.Header("Cache-Control", "no-cache")
+	case strings.HasPrefix(name, "assets/"), strings.HasPrefix(name, "static/"):
+		c.Header("Cache-Control", "public, max-age=31536000, immutable")
+	default:
+		c.Header("Cache-Control", "public, max-age=3600")
 	}
 
 	c.Status(status)
@@ -187,5 +119,5 @@ func reservedPath(raw string) bool {
 		return true
 	}
 	return strings.HasPrefix(raw, "/api/") || strings.HasPrefix(raw, "/docs/") ||
-		strings.HasPrefix(raw, "/swagger/") || strings.HasPrefix(raw, "/embed/")
+		strings.HasPrefix(raw, "/swagger/")
 }

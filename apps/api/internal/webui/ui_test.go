@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func TestEmbeddedUI(t *testing.T) {
+func TestEmbeddedAdminUI(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	admin := fstest.MapFS{
@@ -18,18 +18,9 @@ func TestEmbeddedUI(t *testing.T) {
 		"assets/admin.1234.js": &fstest.MapFile{Data: []byte("console.log('admin')")},
 		"favicon.svg":          &fstest.MapFile{Data: []byte("<svg></svg>")},
 	}
-	embed := fstest.MapFS{
-		"marku-embed.js":      &fstest.MapFile{Data: []byte("console.log('embed')")},
-		"marku-embed.iife.js": &fstest.MapFile{Data: []byte("var MarkuEmbed;")},
-		"version.json":        &fstest.MapFile{Data: []byte(`{"version":"0.3.4"}`)},
-		"0.3.4/marku-embed.js": &fstest.MapFile{
-			Data: []byte("console.log('embed-0.3.4')"),
-		},
-	}
-	ui := New(admin, embed)
+	ui := New(admin)
 
 	engine := gin.New()
-	ui.Register(engine)
 	engine.NoRoute(func(c *gin.Context) {
 		if ui.HandleNoRoute(c) {
 			return
@@ -89,58 +80,10 @@ func TestEmbeddedUI(t *testing.T) {
 			wantBody:   "api not found",
 		},
 		{
-			name:        "embed script",
-			method:      http.MethodGet,
-			target:      "/embed/v1/marku-embed.js",
-			wantStatus:  http.StatusOK,
-			wantBody:    "console.log('embed')",
-			wantContent: "javascript",
-			wantHeaders: map[string]string{
-				"Access-Control-Allow-Origin": "*",
-				"Cache-Control":               "no-cache",
-			},
-		},
-		{
-			name:        "versioned embed script",
-			method:      http.MethodGet,
-			target:      "/embed/v1/0.3.4/marku-embed.js",
-			wantStatus:  http.StatusOK,
-			wantBody:    "console.log('embed-0.3.4')",
-			wantContent: "javascript",
-			wantHeaders: map[string]string{
-				"Cache-Control": "public, max-age=31536000, immutable",
-			},
-		},
-		{
-			name:        "embed version manifest",
-			method:      http.MethodGet,
-			target:      "/embed/v1/version.json",
-			wantStatus:  http.StatusOK,
-			wantBody:    `"version":"0.3.4"`,
-			wantContent: "json",
-			wantHeaders: map[string]string{
-				"Cache-Control": "no-cache",
-			},
-		},
-		{
-			name:       "embed iife script",
+			name:       "removed embed script is not served",
 			method:     http.MethodGet,
-			target:     "/embed/v1/marku-embed.iife.js",
-			wantStatus: http.StatusOK,
-			wantBody:   "var MarkuEmbed;",
-		},
-		{
-			name:       "missing embed asset",
-			method:     http.MethodGet,
-			target:     "/embed/v1/missing.js",
+			target:     "/embed/v1/marku-embed.js",
 			wantStatus: http.StatusNotFound,
-		},
-		{
-			name:       "embed path is not admin fallback",
-			method:     http.MethodGet,
-			target:     "/embed/v1/unknown",
-			wantStatus: http.StatusNotFound,
-			wantBody:   "404 page not found",
 		},
 	}
 

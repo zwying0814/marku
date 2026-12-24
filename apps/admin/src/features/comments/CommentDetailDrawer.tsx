@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { toast } from 'react-hot-toast'
 import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
@@ -162,7 +162,7 @@ export function CommentDetailDrawer({
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-950/50">
-            <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-800 dark:text-slate-100">
+            <p className="whitespace-pre-wrap wrap-break-word text-sm leading-7 text-slate-800 dark:text-slate-100">
               {comment.content}
             </p>
           </div>

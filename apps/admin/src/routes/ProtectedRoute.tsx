@@ -1,10 +1,11 @@
 import { useEffect, type ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Redirect, useLocation, useSearch } from 'wouter'
 
 import { useAuthStore } from '@/stores/auth'
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
-  const location = useLocation()
+  const [pathname] = useLocation()
+  const search = useSearch()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const expiresAt = useAuthStore((state) => state.expiresAt)
   const logout = useAuthStore((state) => state.logout)
@@ -17,13 +18,8 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   }, [expired, logout])
 
   if (!isAuthenticated || expired) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{ from: `${location.pathname}${location.search}` }}
-      />
-    )
+    const next = `${pathname}${search ? `?${search}` : ''}`
+    return <Redirect to={`/login?next=${encodeURIComponent(next)}`} replace />
   }
   return children
 }

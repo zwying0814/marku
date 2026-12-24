@@ -1,6 +1,6 @@
 # @marku/admin
 
-Marku 的管理后台，基于 React 19、Vite、TypeScript 和 Tailwind CSS。
+Marku 的管理后台，基于 React 19、Rsbuild、TypeScript 和 Tailwind CSS。
 
 ## 功能
 
@@ -24,7 +24,7 @@ pnpm dev:admin
 默认地址：`http://localhost:36581`
 
 开发服务器默认把 `/api/v1` 代理到 `http://localhost:36580`。如需指向其他
-API，可设置 `VITE_API_BASE_URL` 或 `MARKU_API_PROXY_TARGET`。
+API，可设置 `PUBLIC_API_BASE_URL` 或 `MARKU_API_PROXY_TARGET`。
 
 ## 脚本
 
@@ -35,7 +35,7 @@ pnpm --filter @marku/admin test
 pnpm --filter @marku/admin typecheck
 ```
 
-首次启动默认管理员为 `admin` / `123456`，登录后请在「账号与安全」中修改。
+首次启动默认管理员为 `marku@admin.com` / `123456`，登录后请在「账号与安全」中修改。
 JWT 存放在当前标签页的 `sessionStorage`，关闭标签页或退出登录后清除。
 
 ## 环境变量
@@ -43,5 +43,5 @@ JWT 存放在当前标签页的 `sessionStorage`，关闭标签页或退出登�
 复制 `.env.example` 为 `.env.local`，按需修改：
 
 ```dotenv
-VITE_API_BASE_URL=http://localhost:36580/api/v1
+PUBLIC_API_BASE_URL=http://localhost:36580/api/v1
 ```

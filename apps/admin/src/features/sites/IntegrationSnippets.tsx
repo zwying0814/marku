@@ -1,4 +1,4 @@
-import { Braces, Code2, FileCode2, Layers3 } from 'lucide-react'
+import { Braces, Code2, FileCode2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { CopyButton } from '@/components/ui/copy-button'
@@ -6,7 +6,7 @@ import { API_BASE_URL } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { Site } from '@/types/api'
 
-type SnippetTab = 'nextjs' | 'html' | 'embed'
+type SnippetTab = 'nextjs' | 'html'
 
 const tabs: Array<{
   id: SnippetTab
@@ -15,10 +15,9 @@ const tabs: Array<{
 }> = [
   { id: 'nextjs', label: 'Next.js', icon: Code2 },
   { id: 'html', label: 'HTML / JS', icon: FileCode2 },
-  { id: 'embed', label: '@marku/embed', icon: Layers3 },
 ]
 
-function buildSnippets(site: Site) {
+function buildSnippets() {
   const siteKey = 'YOUR_SITE_KEY'
   const apiBase = API_BASE_URL
 
@@ -72,28 +71,12 @@ export async function getPageStats(path: string) {
     body: JSON.stringify({ path: location.pathname }),
   })
 </script>`,
-    embed: `<!-- 可选集成包，尚未纳入官方发行 -->
-<script type="module" src="/marku-embed.js"></script>
-
-<marku-comments
-  api-base="${apiBase}"
-  site-key="${siteKey}"
-  path="${site.domain ? `/${site.slug}` : '/posts/hello'}"
-></marku-comments>
-
-<style>
-  marku-comments::part(container) {
-    --marku-accent: #6366f1;
-    --marku-radius: 12px;
-    font-family: inherit;
-  }
-</style>`,
   }
 }
 
 export function IntegrationSnippets({ site }: { site: Site }) {
   const [tab, setTab] = useState<SnippetTab>('nextjs')
-  const snippets = buildSnippets(site)
+  const snippets = buildSnippets()
   const code = snippets[tab]
 
   return (
@@ -134,9 +117,7 @@ export function IntegrationSnippets({ site }: { site: Site }) {
           <Braces className="size-3.5" />
           {tab === 'nextjs'
             ? 'Server Component / Route Handler'
-            : tab === 'html'
-              ? '纯静态页面'
-              : '可选集成（v0.2）'}
+            : '纯静态页面'}
         </div>
         <pre className="overflow-x-auto font-mono text-[11px] leading-6 text-slate-300">
           <code>{code}</code>

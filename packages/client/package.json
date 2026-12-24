@@ -1,5 +1,5 @@
 {
-  "name": "@marku/client",
+  "name": "marku",
   "version": "0.3.2",
   "description": "Headless, typed Marku API client",
   "license": "MIT",

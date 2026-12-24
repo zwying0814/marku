@@ -10,8 +10,8 @@ RUN pnpm install --frozen-lockfile --filter @marku/admin
 
 COPY packages/shared packages/shared
 COPY apps/admin apps/admin
-ARG VITE_API_BASE_URL=http://localhost:36580/api/v1
-ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ARG PUBLIC_API_BASE_URL=http://localhost:36580/api/v1
+ENV PUBLIC_API_BASE_URL=$PUBLIC_API_BASE_URL
 RUN pnpm --filter @marku/admin build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine

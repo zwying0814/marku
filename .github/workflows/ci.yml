@@ -42,11 +42,6 @@ jobs:
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
-      - name: Check example scripts
-        run: |
-          node --check examples/html-blog/app.js
-          node --check examples/html-blog/config.js
-          node --check examples/html-blog/server.mjs
       - name: Typecheck
         run: pnpm typecheck
       - name: Test
@@ -73,5 +68,4 @@ jobs:
           curl -fsS http://127.0.0.1:36580/healthz
           curl -fsS http://127.0.0.1:36580/ | grep -q 'Marku Admin'
           curl -fsS http://127.0.0.1:36580/swagger | grep -q '<title>Marku API</title>'
-          curl -fsS http://127.0.0.1:36580/embed/v1/marku-embed.js | grep -q 'marku-comments'
           kill "$pid"

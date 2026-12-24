@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, rs } from '@rstest/core'
 
 import { ApiError, apiRequest, configureApiClient } from '@/lib/api'
 
@@ -15,14 +15,14 @@ describe('apiRequest', () => {
   })
 
   it('unwraps the response envelope and appends query parameters', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
+    const fetchMock = rs.fn().mockResolvedValue(
       jsonResponse({
         code: 0,
         message: 'ok',
         data: { items: [1, 2] },
       }),
     )
-    vi.stubGlobal('fetch', fetchMock)
+    rs.stubGlobal('fetch', fetchMock)
 
     const result = await apiRequest<{ items: number[] }>('/admin/comments', {
       query: { page: 2, q: undefined, status: '' },
@@ -40,12 +40,12 @@ describe('apiRequest', () => {
 
   it('attaches the bearer token and JSON body', async () => {
     configureApiClient({ getToken: () => 'jwt-token' })
-    const fetchMock = vi
+    const fetchMock = rs
       .fn()
       .mockResolvedValue(
         jsonResponse({ code: 0, message: 'ok', data: { id: 1 } }),
       )
-    vi.stubGlobal('fetch', fetchMock)
+    rs.stubGlobal('fetch', fetchMock)
 
     await apiRequest('/admin/sites', {
       method: 'POST',
@@ -60,9 +60,9 @@ describe('apiRequest', () => {
   })
 
   it('normalizes API errors', async () => {
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
+      rs.fn().mockResolvedValue(
         jsonResponse(
           {
             code: 40900,
@@ -83,11 +83,11 @@ describe('apiRequest', () => {
   })
 
   it('calls the unauthorized handler on a protected 401', async () => {
-    const onUnauthorized = vi.fn()
+    const onUnauthorized = rs.fn()
     configureApiClient({ getToken: () => 'expired', onUnauthorized })
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi
+      rs
         .fn()
         .mockResolvedValue(
           jsonResponse(
@@ -102,9 +102,9 @@ describe('apiRequest', () => {
   })
 
   it('returns undefined for 204 responses', async () => {
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(new Response(null, { status: 204 })),
+      rs.fn().mockResolvedValue(new Response(null, { status: 204 })),
     )
 
     await expect(

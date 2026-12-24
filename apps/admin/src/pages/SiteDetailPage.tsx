@@ -15,8 +15,8 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { toast } from 'sonner'
+import { toast } from 'react-hot-toast'
+import { Link, useLocation, useParams } from 'wouter'
 
 import { StatCard } from '@/components/StatCard'
 import { TrendChart } from '@/components/TrendChart'
@@ -42,10 +42,10 @@ import {
 import type { RangeKey, SiteWithKey } from '@/types/api'
 
 export function SiteDetailPage() {
-  const params = useParams()
+  const params = useParams<{ siteId: string }>()
   const siteId = Number(params.siteId)
   const validId = Number.isInteger(siteId) && siteId > 0
-  const navigate = useNavigate()
+  const [, navigate] = useLocation()
   const queryClient = useQueryClient()
   const [range, setRange] = useState<RangeKey>('7d')
   const [editOpen, setEditOpen] = useState(false)

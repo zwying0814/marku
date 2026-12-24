@@ -5,12 +5,13 @@ import {
   ArrowRight,
   Check,
   Globe2,
+  Info,
   RefreshCw,
   Sparkles,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { toast } from 'react-hot-toast'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -152,7 +153,9 @@ export function CreateSiteDialog({
     setSlugTouched(false)
     setValue('slug', next)
     if (!next) {
-      toast.info('站点名称为中文时无法自动生成，请手动填写英文 Slug')
+      toast('站点名称为中文时无法自动生成，请手动填写英文 Slug', {
+        icon: <Info className="size-4 text-sky-500" />,
+      })
     }
   }
 

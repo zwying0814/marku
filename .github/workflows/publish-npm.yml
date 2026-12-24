@@ -30,9 +30,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build packages
-        run: |
-          pnpm --filter @marku/client build
-          pnpm --filter @marku/embed build
+        run: pnpm --filter marku build
 
       - name: Check OIDC environment
         run: |
@@ -47,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           npm --version
-          for dir in packages/client packages/embed; do
+          for dir in packages/client; do
             name=$(node -p "require('./$dir/package.json').name")
             version=$(node -p "require('./$dir/package.json').version")
             if npm view "$name@$version" version >/dev/null 2>&1; then

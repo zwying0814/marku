@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { createBrowserRouter } from 'react-router-dom'
+import { Route, Switch } from 'wouter'
 
 import { PageLoader } from '@/components/PageLoader'
 import { AdminLayout } from '@/layouts/AdminLayout'
@@ -50,26 +50,27 @@ function page(element: ReactNode) {
   return <Suspense fallback={<PageLoader />}>{element}</Suspense>
 }
 
-export const router = createBrowserRouter([
-  {
-    path: '/login',
-    element: page(<LoginPage />),
-  },
-  {
-    path: '/',
-    element: (
-      <ProtectedRoute>
-        <AdminLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      { index: true, element: page(<DashboardPage />) },
-      { path: 'sites', element: page(<SitesPage />) },
-      { path: 'sites/:siteId', element: page(<SiteDetailPage />) },
-      { path: 'comments', element: page(<CommentsPage />) },
-      { path: 'analytics', element: page(<AnalyticsPage />) },
-      { path: 'settings', element: page(<SettingsPage />) },
-      { path: '*', element: page(<NotFoundPage />) },
-    ],
-  },
-])
+function protectedPage(element: ReactNode) {
+  return (
+    <ProtectedRoute>
+      <AdminLayout>{page(element)}</AdminLayout>
+    </ProtectedRoute>
+  )
+}
+
+export function AppRoutes() {
+  return (
+    <Switch>
+      <Route path="/login">{page(<LoginPage />)}</Route>
+      <Route path="/">{protectedPage(<DashboardPage />)}</Route>
+      <Route path="/sites">{protectedPage(<SitesPage />)}</Route>
+      <Route path="/sites/:siteId">
+        {protectedPage(<SiteDetailPage />)}
+      </Route>
+      <Route path="/comments">{protectedPage(<CommentsPage />)}</Route>
+      <Route path="/analytics">{protectedPage(<AnalyticsPage />)}</Route>
+      <Route path="/settings">{protectedPage(<SettingsPage />)}</Route>
+      <Route>{protectedPage(<NotFoundPage />)}</Route>
+    </Switch>
+  )
+}

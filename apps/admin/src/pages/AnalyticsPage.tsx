@@ -9,9 +9,11 @@ import {
 } from '@douyinfe/semi-icons'
 import {
   Card,
+  List,
   Radio,
   RadioGroup,
   Select,
+  Space,
   Typography,
 } from '@douyinfe/semi-ui'
 import { useQuery } from '@tanstack/react-query'
@@ -28,7 +30,7 @@ import { RangeSwitcher } from '@/components/ui/range-switcher'
 import { Skeleton } from '@/components/ui/skeleton'
 import { adminApi } from '@/lib/admin-api'
 import { queryKeys } from '@/lib/query-keys'
-import { cn, formatCompact, formatNumber } from '@/lib/utils'
+import { formatCompact, formatNumber } from '@/lib/utils'
 import type { RangeKey } from '@/types/api'
 
 type TopTab = 'views' | 'likes'
@@ -300,34 +302,50 @@ export function AnalyticsPage() {
                       description="接入统计接口后，热门页面会出现在这里。"
                     />
                   ) : (
-                    <ol className="marku-ranking-list">
-                      {topItems.slice(0, 8).map((item, index) => (
-                        <li key={item.path}>
-                          <span
-                            className={cn(
-                              'marku-ranking-index',
-                              index < 3 ? 'marku-ranking-index-top' : '',
-                            )}
-                          >
-                            {index + 1}
-                          </span>
-                          <span
-                            className="marku-ranking-path"
-                            title={item.path}
-                          >
-                            {item.path}
-                          </span>
-                          <span className="marku-ranking-value">
-                            <strong>{formatNumber(item.value)}</strong>
-                            {topTab === 'views' ? (
-                              <small>
-                                独立 {formatNumber(item.secondary)}
-                              </small>
-                            ) : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
+                    <List
+                      dataSource={topItems.slice(0, 8)}
+                      renderItem={(item, index) => (
+                        <List.Item
+                          key={item.path}
+                          align="center"
+                          header={
+                            <Typography.Text
+                              strong
+                              size="small"
+                              type={index < 3 ? 'warning' : 'tertiary'}
+                            >
+                              {index + 1}
+                            </Typography.Text>
+                          }
+                          main={
+                            <div className="marku-list-main">
+                              <Typography.Text
+                                ellipsis={{ showTooltip: true }}
+                                size="small"
+                                type="secondary"
+                              >
+                                {item.path}
+                              </Typography.Text>
+                            </div>
+                          }
+                          extra={
+                            <Space vertical align="end" spacing={0}>
+                              <Typography.Text strong>
+                                {formatNumber(item.value)}
+                              </Typography.Text>
+                              {topTab === 'views' ? (
+                                <Typography.Text
+                                  size="small"
+                                  type="tertiary"
+                                >
+                                  独立 {formatNumber(item.secondary)}
+                                </Typography.Text>
+                              ) : null}
+                            </Space>
+                          }
+                        />
+                      )}
+                    />
                   )}
                 </Card>
               </section>

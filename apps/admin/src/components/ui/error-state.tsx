@@ -1,7 +1,6 @@
 import { IconCloudStroked, IconRefresh } from '@douyinfe/semi-icons'
-import { Empty } from '@douyinfe/semi-ui'
+import { Button, Empty } from '@douyinfe/semi-ui'
 
-import { Button } from '@/components/ui/button'
 import { extractErrorMessage } from '@/lib/utils'
 
 export function ErrorState({
@@ -25,8 +24,13 @@ export function ErrorState({
         }
       >
         {onRetry ? (
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            <IconRefresh size="small" />
+          <Button
+            theme="outline"
+            type="tertiary"
+            size="small"
+            icon={<IconRefresh />}
+            onClick={onRetry}
+          >
             重试
           </Button>
         ) : null}

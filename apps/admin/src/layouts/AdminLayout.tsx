@@ -10,6 +10,7 @@ import {
 } from '@douyinfe/semi-icons'
 import {
   Badge as SemiBadge,
+  Button,
   Dropdown,
   Layout,
   Nav,
@@ -27,10 +28,10 @@ import {
 } from 'react'
 import { Link, useLocation } from 'wouter'
 
+import { PageHeaderProvider } from '@/components/PageHeader'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { adminApi } from '@/lib/admin-api'
 import { queryKeys } from '@/lib/query-keys'
 import { useAuthStore } from '@/stores/auth'
@@ -70,6 +71,10 @@ function getActiveNavigation(pathname: string) {
 export function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [headerTitleTarget, setHeaderTitleTarget] =
+    useState<HTMLDivElement | null>(null)
+  const [headerActionsTarget, setHeaderActionsTarget] =
+    useState<HTMLDivElement | null>(null)
   const [pathname, navigate] = useLocation()
   const title = usePageTitle()
   const admin = useAuthStore((state) => state.admin)
@@ -164,14 +169,17 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           <div className="marku-header-leading">
             <Button
               className="marku-mobile-nav-trigger"
-              variant="ghost"
-              size="icon"
+              theme="borderless"
+              type="tertiary"
+              icon={<IconMenu />}
               aria-label="打开导航"
               onClick={() => setMobileOpen(true)}
-            >
-              <IconMenu />
-            </Button>
-            <div className="marku-header-title">
+            />
+            <div
+              ref={setHeaderTitleTarget}
+              className="marku-header-page-slot"
+            />
+            <div className="marku-header-title marku-header-fallback">
               <Typography.Text className="marku-header-eyebrow" type="tertiary">
                 Workspace / Marku
               </Typography.Text>
@@ -193,6 +201,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="marku-header-actions">
+            <div
+              ref={setHeaderActionsTarget}
+              className="marku-header-page-actions-slot"
+            />
             <Tooltip content="评论、浏览量和点赞数据按站点完全隔离。">
               <Tag
                 className="marku-api-badge"
@@ -232,14 +244,16 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               }
             >
               <Button
-                variant="ghost"
-                size="lg"
+                theme="borderless"
+                type="tertiary"
+                size="large"
+                icon={<IconChevronDown />}
+                iconPosition="right"
                 aria-label="打开用户菜单"
               >
                 <span className="marku-user-trigger-content">
                   <Avatar src={admin?.avatarUrl} name={displayName} />
                   <span className="marku-user-trigger-name">{displayName}</span>
-                  <IconChevronDown size="extra-small" />
                 </span>
               </Button>
             </Dropdown>
@@ -247,7 +261,12 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         </Layout.Header>
 
         <Layout.Content className="marku-admin-content">
-          <div className="marku-content-container">{children}</div>
+          <PageHeaderProvider
+            titleTarget={headerTitleTarget}
+            actionsTarget={headerActionsTarget}
+          >
+            <div className="marku-content-container">{children}</div>
+          </PageHeaderProvider>
         </Layout.Content>
       </Layout>
 

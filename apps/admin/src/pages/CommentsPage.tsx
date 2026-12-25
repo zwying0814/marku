@@ -16,10 +16,12 @@ import {
   IconDelete,
 } from '@douyinfe/semi-icons'
 import {
+  Button,
   Card,
   Checkbox,
   DatePicker,
   Input,
+  List,
   Select,
   Space,
   Table,
@@ -33,7 +35,6 @@ import { Link, useSearchParams } from 'wouter'
 import { PageHeader } from '@/components/PageHeader'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
@@ -44,7 +45,6 @@ import { adminApi } from '@/lib/admin-api'
 import { commentStatusMeta } from '@/lib/constants'
 import { queryKeys } from '@/lib/query-keys'
 import {
-  cn,
   extractErrorMessage,
   formatRelativeTime,
   truncate,
@@ -320,8 +320,9 @@ export function CommentsPage() {
         <Space spacing={4}>
           {comment.status !== 'approved' ? (
             <Button
-              variant="ghost"
-              size="icon"
+              theme="borderless"
+              type="tertiary"
+              icon={<IconTick />}
               aria-label="通过评论"
               title="通过"
               disabled={quickUpdateMutation.isPending}
@@ -331,19 +332,16 @@ export function CommentsPage() {
                   nextStatus: 'approved',
                 })
               }
-            >
-              <IconTick />
-            </Button>
+            />
           ) : null}
           <Button
-            variant="ghost"
-            size="icon"
+            theme="borderless"
+            type="tertiary"
+            icon={<IconEyeOpened />}
             aria-label="查看评论详情"
             title="查看详情"
             onClick={() => setDetail(comment)}
-          >
-            <IconEyeOpened />
-          </Button>
+          />
         </Space>
       ),
     },
@@ -381,10 +379,11 @@ export function CommentsPage() {
           <>
             {(overviewQuery.data?.pendingComments ?? 0) > 0 ? (
               <Button
-                variant="outline"
+                theme="outline"
+                type="tertiary"
+                icon={<IconComment />}
                 onClick={() => setStatusFilter('pending')}
               >
-                <IconComment size="small" />
                 {overviewQuery.data?.pendingComments} 条待审核
               </Button>
             ) : null}
@@ -523,13 +522,13 @@ export function CommentsPage() {
               </div>
               <div className="marku-comment-filter marku-comment-filter-actions">
                 <Button
-                  type="button"
-                  variant="outline"
+                  theme="outline"
+                  type="tertiary"
+                  icon={<IconRefresh />}
                   onClick={clearFilters}
                   disabled={!hasFilters}
                   block
                 >
-                  <IconRefresh size="small" />
                   重置筛选
                 </Button>
               </div>
@@ -542,49 +541,49 @@ export function CommentsPage() {
                 已选择 {selectedIds.size} 条
               </Typography.Text>
               <Button
-                type="button"
-                size="sm"
-                variant="outline"
+                size="small"
+                theme="outline"
+                type="tertiary"
+                icon={<IconTick />}
                 loading={
                   bulkMutation.isPending && bulkMutation.variables === 'approve'
                 }
                 onClick={() => bulkMutation.mutate('approve')}
               >
-                <IconTick size="small" />
                 批量通过
               </Button>
               <Button
-                type="button"
-                size="sm"
-                variant="outline"
+                size="small"
+                theme="outline"
+                type="tertiary"
+                icon={<IconClose />}
                 loading={
                   bulkMutation.isPending && bulkMutation.variables === 'reject'
                 }
                 onClick={() => bulkMutation.mutate('reject')}
               >
-                <IconClose size="small" />
                 批量拒绝
               </Button>
               <Button
-                type="button"
-                size="sm"
-                variant="outline"
+                size="small"
+                theme="outline"
+                type="tertiary"
+                icon={<IconShield />}
                 loading={
                   bulkMutation.isPending && bulkMutation.variables === 'spam'
                 }
                 onClick={() => bulkMutation.mutate('spam')}
               >
-                <IconShield size="small" />
                 标记垃圾
               </Button>
               <Button
-                type="button"
-                size="sm"
-                variant="danger"
+                size="small"
+                theme="solid"
+                type="danger"
+                icon={<IconDelete />}
                 className="marku-action-end"
                 onClick={() => setBulkDeleteOpen(true)}
               >
-                <IconDelete size="small" />
                 批量删除
               </Button>
             </div>
@@ -623,8 +622,8 @@ export function CommentsPage() {
                 action={
                   hasFilters ? (
                     <Button
-                      type="button"
-                      variant="outline"
+                      theme="outline"
+                      type="tertiary"
                       onClick={clearFilters}
                     >
                       清空筛选
@@ -674,16 +673,11 @@ export function CommentsPage() {
                   />
                 </div>
 
-                <div className="marku-comment-card-list">
-                  {comments.map((comment) => (
-                    <div
-                      key={comment.id}
-                      className={cn(
-                        'marku-comment-card',
-                        selectedIds.has(comment.id) &&
-                          'marku-comment-card-selected',
-                      )}
-                    >
+                <List
+                  className="marku-comment-card-list"
+                  dataSource={comments}
+                  renderItem={(comment) => (
+                    <List.Item key={comment.id}>
                       <div className="marku-comment-card-row">
                         <Checkbox
                           checked={selectedIds.has(comment.id)}
@@ -729,11 +723,11 @@ export function CommentsPage() {
                             ) : null}
                           </div>
                         </button>
-                        <IconChevronRight className="marku-comment-card-chevron" />
+                        <IconChevronRight />
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    </List.Item>
+                  )}
+                />
 
                 <Pagination
                   page={page}

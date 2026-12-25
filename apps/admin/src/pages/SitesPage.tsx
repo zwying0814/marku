@@ -6,7 +6,14 @@ import {
   IconPlus,
   IconSearch,
 } from '@douyinfe/semi-icons'
-import { Card, Input, Table, Typography } from '@douyinfe/semi-ui'
+import {
+  Button,
+  Card,
+  Input,
+  List,
+  Table,
+  Typography,
+} from '@douyinfe/semi-ui'
 import type { ColumnProps } from '@douyinfe/semi-ui/lib/es/table'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useDeferredValue, useState } from 'react'
@@ -14,7 +21,6 @@ import { Link, useSearchParams } from 'wouter'
 
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { Pagination } from '@/components/ui/pagination'
@@ -166,8 +172,12 @@ export function SitesPage() {
         title="站点管理"
         description="每个站点拥有独立的 Site Key、评论队列与互动数据。"
         actions={
-          <Button onClick={() => setCreateOpen(true)}>
-            <IconPlus size="small" />
+          <Button
+            theme="solid"
+            type="primary"
+            icon={<IconPlus />}
+            onClick={() => setCreateOpen(true)}
+          >
             新建站点
           </Button>
         }
@@ -210,12 +220,20 @@ export function SitesPage() {
             }
             action={
               hasFilters ? (
-                <Button variant="outline" onClick={clearSearch}>
+                <Button
+                  theme="outline"
+                  type="tertiary"
+                  onClick={clearSearch}
+                >
                   清空筛选
                 </Button>
               ) : (
-                <Button onClick={() => setCreateOpen(true)}>
-                  <IconPlus size="small" />
+                <Button
+                  theme="solid"
+                  type="primary"
+                  icon={<IconPlus />}
+                  onClick={() => setCreateOpen(true)}
+                >
                   创建站点
                 </Button>
               )
@@ -234,29 +252,47 @@ export function SitesPage() {
               />
             </div>
 
-            <div className="marku-mobile-list">
-              {sites.map((site) => (
-                <Link
-                  key={site.id}
-                  to={`/sites/${site.id}`}
-                  className="marku-mobile-card"
-                >
-                  <div className="marku-mobile-card-head">
-                    <div>
-                      <strong>{site.name}</strong>
-                      <span>{site.domain || `/${site.slug}`}</span>
+            <List
+              className="marku-mobile-list"
+              dataSource={sites}
+              renderItem={(site) => (
+                <List.Item key={site.id}>
+                  <Link
+                    to={`/sites/${site.id}`}
+                    className="marku-mobile-link"
+                  >
+                    <div className="marku-mobile-head">
+                      <div className="marku-mobile-main">
+                        <Typography.Text
+                          strong
+                          ellipsis={{ showTooltip: true }}
+                        >
+                          {site.name}
+                        </Typography.Text>
+                        <Typography.Text
+                          ellipsis={{ showTooltip: true }}
+                          size="small"
+                          type="tertiary"
+                        >
+                          {site.domain || `/${site.slug}`}
+                        </Typography.Text>
+                      </div>
+                      <Badge variant={siteStatusMeta[site.status].variant}>
+                        {siteStatusMeta[site.status].label}
+                      </Badge>
                     </div>
-                    <Badge variant={siteStatusMeta[site.status].variant}>
-                      {siteStatusMeta[site.status].label}
-                    </Badge>
-                  </div>
-                  <div className="marku-mobile-card-meta">
-                    <span>{moderationMeta[site.commentModeration].label}</span>
-                    <span>{formatDate(site.createdAt)}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
+                    <div className="marku-mobile-meta">
+                      <Typography.Text size="small" type="tertiary">
+                        {moderationMeta[site.commentModeration].label}
+                      </Typography.Text>
+                      <Typography.Text size="small" type="tertiary">
+                        {formatDate(site.createdAt)}
+                      </Typography.Text>
+                    </div>
+                  </Link>
+                </List.Item>
+              )}
+            />
 
             <Pagination
               page={page}

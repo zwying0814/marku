@@ -3,11 +3,10 @@ import {
   IconCode,
   IconFile,
 } from '@douyinfe/semi-icons'
-import { Card, Typography } from '@douyinfe/semi-ui'
+import { Button, Card, Typography } from '@douyinfe/semi-ui'
 import { useState } from 'react'
 
 import { CopyButton } from '@/components/ui/copy-button'
-import { Button } from '@/components/ui/button'
 import { API_BASE_URL } from '@/lib/api'
 import type { Site } from '@/types/api'
 
@@ -104,11 +103,12 @@ export function IntegrationSnippets({ site }: { site: Site }) {
           return (
             <Button
               key={item.id}
-              size="sm"
-              variant={tab === item.id ? 'secondary' : 'ghost'}
+              size="small"
+              theme={tab === item.id ? 'light' : 'borderless'}
+              type={tab === item.id ? 'secondary' : 'tertiary'}
+              icon={<Icon />}
               onClick={() => setTab(item.id)}
             >
-              <Icon size="small" />
               {item.label}
             </Button>
           )

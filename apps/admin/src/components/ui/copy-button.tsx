@@ -1,10 +1,9 @@
 import { IconCopy, IconTick } from '@douyinfe/semi-icons'
-import { Toast } from '@douyinfe/semi-ui'
+import { Button, Toast } from '@douyinfe/semi-ui'
+import type { BaseButtonProps } from '@douyinfe/semi-ui/lib/es/button'
 import { useState } from 'react'
 
-import { Button, type ButtonProps } from '@/components/ui/button'
-
-type CopyButtonProps = Omit<ButtonProps, 'onClick'> & {
+type CopyButtonProps = Omit<BaseButtonProps, 'onClick' | 'children'> & {
   value: string
   label?: string
   showLabel?: boolean
@@ -14,8 +13,9 @@ export function CopyButton({
   value,
   label = '复制',
   showLabel = true,
-  size = 'sm',
-  variant = 'outline',
+  size = 'small',
+  theme = 'outline',
+  type = 'tertiary',
   ...props
 }: CopyButtonProps) {
   const [copied, setCopied] = useState(false)
@@ -33,14 +33,14 @@ export function CopyButton({
 
   return (
     <Button
-      type="button"
       size={size}
-      variant={variant}
+      theme={theme}
+      type={type}
+      icon={copied ? <IconTick /> : <IconCopy />}
       onClick={handleCopy}
       aria-label={label}
       {...props}
     >
-      {copied ? <IconTick size="small" /> : <IconCopy size="small" />}
       {showLabel ? (copied ? '已复制' : label) : null}
     </Button>
   )

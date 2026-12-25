@@ -7,11 +7,10 @@ import {
   IconRefresh,
   IconStar,
 } from '@douyinfe/semi-icons'
-import { Banner, Form, Steps, Toast } from '@douyinfe/semi-ui'
+import { Banner, Button, Form, Steps, Toast } from '@douyinfe/semi-ui'
 import type { FormApi } from '@douyinfe/semi-ui/lib/es/form/interface'
 import { useEffect, useRef, useState } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { adminApi } from '@/lib/admin-api'
 import { moderationMeta } from '@/lib/constants'
@@ -135,35 +134,41 @@ export function CreateSiteDialog({
         step === 1 ? (
           <>
             <Button
-              type="button"
-              variant="outline"
+              theme="outline"
+              type="tertiary"
               onClick={onClose}
               disabled={mutation.isPending}
             >
               取消
             </Button>
-            <Button type="button" onClick={goNext}>
+            <Button
+              theme="solid"
+              type="primary"
+              icon={<IconArrowRight />}
+              iconPosition="right"
+              onClick={goNext}
+            >
               下一步
-              <IconArrowRight size="small" />
             </Button>
           </>
         ) : (
           <>
             <Button
-              type="button"
-              variant="outline"
+              theme="outline"
+              type="tertiary"
+              icon={<IconArrowLeft />}
               onClick={() => setStep(1)}
               disabled={mutation.isPending}
             >
-              <IconArrowLeft size="small" />
               上一步
             </Button>
             <Button
-              type="button"
+              theme="solid"
+              type="primary"
+              icon={<IconStar />}
               loading={mutation.isPending}
               onClick={() => formApiRef.current?.submitForm()}
             >
-              <IconStar size="small" />
               创建并生成 Key
             </Button>
           </>
@@ -219,15 +224,13 @@ export function CreateSiteDialog({
               onChange={() => setSlugTouched(true)}
               suffix={
                 <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
+                  theme="borderless"
+                  type="tertiary"
+                  icon={<IconRefresh />}
                   aria-label="根据名称生成 Slug"
                   title="根据名称生成 Slug"
                   onClick={regenerateSlug}
-                >
-                  <IconRefresh />
-                </Button>
+                />
               }
             />
             <Form.Input

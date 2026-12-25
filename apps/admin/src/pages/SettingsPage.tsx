@@ -1,13 +1,10 @@
 import {
-  IconDesktop,
   IconKey,
-  IconMoon,
   IconShield,
-  IconSun,
-  IconTick,
   IconUser,
 } from '@douyinfe/semi-icons'
 import {
+  Button,
   Card,
   Col,
   Descriptions,
@@ -23,13 +20,11 @@ import { useEffect, useRef } from 'react'
 import { PageHeader } from '@/components/PageHeader'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { adminApi } from '@/lib/admin-api'
 import { API_BASE_URL } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
-import { cn, extractErrorMessage, formatDate } from '@/lib/utils'
+import { extractErrorMessage, formatDate } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
-import { useThemeStore } from '@/stores/theme'
 
 type ProfileForm = {
   username: string
@@ -49,8 +44,6 @@ export function SettingsPage() {
   const queryClient = useQueryClient()
   const admin = useAuthStore((state) => state.admin)
   const setAdmin = useAuthStore((state) => state.setAdmin)
-  const theme = useThemeStore((state) => state.theme)
-  const setTheme = useThemeStore((state) => state.setTheme)
 
   const meQuery = useQuery({
     queryKey: queryKeys.me,
@@ -136,39 +129,6 @@ export function SettingsPage() {
               ]}
             />
           </Card>
-
-          <Card bodyStyle={{ padding: 24 }}>
-            <div className="marku-section-heading">
-              <IconDesktop />
-              <Typography.Title heading={5}>界面主题</Typography.Title>
-            </div>
-            <div className="marku-theme-options">
-              {(
-                [
-                  { value: 'light', label: '浅色模式', icon: IconSun },
-                  { value: 'dark', label: '深色模式', icon: IconMoon },
-                ] as const
-              ).map((option) => {
-                const Icon = option.icon
-                const active = theme === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => setTheme(option.value)}
-                    className={cn(
-                      'marku-theme-option',
-                      active ? 'marku-theme-option-active' : '',
-                    )}
-                  >
-                    <Icon size="large" />
-                    <span>{option.label}</span>
-                    {active ? <IconTick /> : null}
-                  </button>
-                )
-              })}
-            </div>
-          </Card>
         </div>
 
         <div className="marku-settings-column">
@@ -244,7 +204,12 @@ export function SettingsPage() {
                 </Col>
               </Row>
               <div className="marku-form-actions">
-                <Button type="submit" loading={profileMutation.isPending}>
+                <Button
+                  htmlType="submit"
+                  theme="solid"
+                  type="primary"
+                  loading={profileMutation.isPending}
+                >
                   保存修改
                 </Button>
               </div>

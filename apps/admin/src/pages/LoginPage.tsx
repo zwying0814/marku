@@ -4,12 +4,11 @@ import {
   IconGlobe,
   IconHistogram,
 } from '@douyinfe/semi-icons'
-import { Card, Form, Toast, Typography } from '@douyinfe/semi-ui'
+import { Button, Card, Form, Toast, Typography } from '@douyinfe/semi-ui'
 import { useMutation } from '@tanstack/react-query'
 import { Redirect, useLocation, useSearchParams } from 'wouter'
 
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { Button } from '@/components/ui/button'
 import { adminApi } from '@/lib/admin-api'
 import { extractErrorMessage } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
@@ -86,7 +85,7 @@ export function LoginPage() {
             bodyStyle={{ padding: 32 }}
             shadows="always"
           >
-            <Typography.Text className="marku-page-eyebrow">
+            <Typography.Text className="marku-login-eyebrow">
               Admin Console
             </Typography.Text>
             <Typography.Title heading={2} className="marku-login-title">
@@ -127,13 +126,16 @@ export function LoginPage() {
               />
 
               <Button
-                type="submit"
-                size="lg"
+              htmlType="submit"
+              size="large"
+              theme="solid"
+              type="primary"
+              icon={<IconArrowRight />}
+              iconPosition="right"
                 block
                 loading={mutation.isPending}
               >
                 登录
-                <IconArrowRight size="small" />
               </Button>
             </Form>
           </Card>

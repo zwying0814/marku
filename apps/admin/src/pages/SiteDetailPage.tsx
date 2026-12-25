@@ -16,8 +16,11 @@ import {
 } from '@douyinfe/semi-icons'
 import {
   Banner,
+  Button,
   Card,
   Descriptions,
+  List,
+  Space,
   Toast,
   Typography,
 } from '@douyinfe/semi-ui'
@@ -28,7 +31,6 @@ import { Link, useLocation, useParams } from 'wouter'
 import { StatCard } from '@/components/StatCard'
 import { TrendChart } from '@/components/TrendChart'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ErrorState } from '@/components/ui/error-state'
 import { RangeSwitcher } from '@/components/ui/range-switcher'
@@ -207,7 +209,7 @@ export function SiteDetailPage() {
           </span>
           <div className="marku-detail-copy">
             <div className="marku-detail-title-row">
-              <Typography.Title heading={2} className="marku-page-title">
+              <Typography.Title heading={2} className="marku-detail-title">
                 {site.name}
               </Typography.Title>
               <Badge variant={siteStatusMeta[site.status].variant}>
@@ -221,14 +223,19 @@ export function SiteDetailPage() {
         </div>
         <div className="marku-detail-actions">
           <Button
-            variant="outline"
+            theme="outline"
+            type="tertiary"
+            icon={<IconComment />}
             onClick={() => navigate(`/comments?siteId=${site.id}`)}
           >
-            <IconComment size="small" />
             审核评论
           </Button>
-          <Button onClick={() => setEditOpen(true)}>
-            <IconEdit size="small" />
+          <Button
+            theme="solid"
+            type="primary"
+            icon={<IconEdit />}
+            onClick={() => setEditOpen(true)}
+          >
             编辑站点
           </Button>
         </div>
@@ -246,12 +253,13 @@ export function SiteDetailPage() {
             description="所有公共 API 请求都会被拒绝，重新启用后恢复。"
           />
           <Button
-            variant="outline"
-            size="sm"
+            theme="outline"
+            type="tertiary"
+            size="small"
+            icon={<IconPlay />}
             loading={toggleStatusMutation.isPending}
             onClick={() => toggleStatusMutation.mutate('active')}
           >
-            <IconPlay size="small" />
             重新启用
           </Button>
         </div>
@@ -398,24 +406,37 @@ export function SiteDetailPage() {
             </Link>
           </Card>
 
-          <Card bodyStyle={{ padding: 24 }}>
-            <Typography.Title heading={5} className="marku-panel-title">
-              热门页面
-            </Typography.Title>
-            <div className="marku-popular-pages">
-              {stats?.topPages.length ? (
-                stats.topPages.slice(0, 5).map((page) => (
-                  <div key={page.path}>
-                    <span title={page.path}>{page.path}</span>
-                    <strong>{formatNumber(page.views)}</strong>
-                  </div>
-                ))
-              ) : (
+          <Card bodyStyle={{ padding: 0 }}>
+            <List
+              header={<Typography.Title heading={5}>热门页面</Typography.Title>}
+              dataSource={stats?.topPages.slice(0, 5) ?? []}
+              emptyContent={
                 <Typography.Text type="tertiary" size="small">
                   还没有浏览量数据。
                 </Typography.Text>
+              }
+              renderItem={(page) => (
+                <List.Item
+                  key={page.path}
+                  main={
+                    <div className="marku-list-main">
+                      <Typography.Text
+                        ellipsis={{ showTooltip: true }}
+                        size="small"
+                        type="secondary"
+                      >
+                        {page.path}
+                      </Typography.Text>
+                    </div>
+                  }
+                  extra={
+                    <Typography.Text strong>
+                      {formatNumber(page.views)}
+                    </Typography.Text>
+                  }
+                />
               )}
-            </div>
+            />
           </Card>
         </div>
       </section>
@@ -433,72 +454,109 @@ export function SiteDetailPage() {
             </Typography.Text>
           </div>
         </div>
-        <div className="marku-operation-list">
-          <div className="marku-operation-row">
-            <div>
-              <strong>轮换 Site Key</strong>
-              <p>生成新的完整 Key，旧 Key 立即失效，适合密钥泄露后处理。</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setRotateOpen(true)}
-            >
-              <IconRefresh size="small" />
-              轮换 Key
-            </Button>
-          </div>
-          <div className="marku-operation-row">
-            <div>
-              <strong>吊销 Site Key</strong>
-              <p>立即阻止该站点的所有公共 API 调用；可稍后重新轮换恢复。</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!site.siteKeyPrefix}
-              onClick={() => setRevokeOpen(true)}
-            >
-              <IconKey size="small" />
-              吊销 Key
-            </Button>
-          </div>
-          <div className="marku-operation-row">
-            <div>
-              <strong>
-                {site.status === 'active' ? '停用站点' : '启用站点'}
-              </strong>
-              <p>停用会保留全部数据，随时可以重新启用。</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              loading={toggleStatusMutation.isPending}
-              onClick={() =>
-                toggleStatusMutation.mutate(
-                  site.status === 'active' ? 'disabled' : 'active',
-                )
-              }
-            >
-              <StatusIcon size="small" />
-              {site.status === 'active' ? '停用' : '启用'}
-            </Button>
-          </div>
-          <div className="marku-operation-row marku-operation-row-danger">
-            <div>
-              <strong>删除站点</strong>
-              <p>软删除后站点将从管理后台移除，历史数据不会立即物理清除。</p>
-            </div>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => setDeleteOpen(true)}
-            >
-              <IconDelete size="small" />
-              删除站点
-            </Button>
-          </div>
-        </div>
+        <List>
+          <List.Item
+            main={
+              <div className="marku-list-main">
+                <Space vertical align="start" spacing={4}>
+                  <Typography.Text strong>轮换 Site Key</Typography.Text>
+                  <Typography.Paragraph size="small" type="tertiary">
+                    生成新的完整 Key，旧 Key 立即失效，适合密钥泄露后处理。
+                  </Typography.Paragraph>
+                </Space>
+              </div>
+            }
+            extra={
+              <Button
+                theme="outline"
+                type="tertiary"
+                size="small"
+                icon={<IconRefresh />}
+                onClick={() => setRotateOpen(true)}
+              >
+                轮换 Key
+              </Button>
+            }
+          />
+          <List.Item
+            main={
+              <div className="marku-list-main">
+                <Space vertical align="start" spacing={4}>
+                  <Typography.Text strong>吊销 Site Key</Typography.Text>
+                  <Typography.Paragraph size="small" type="tertiary">
+                    立即阻止该站点的所有公共 API
+                    调用；可稍后重新轮换恢复。
+                  </Typography.Paragraph>
+                </Space>
+              </div>
+            }
+            extra={
+              <Button
+                theme="outline"
+                type="tertiary"
+                size="small"
+                icon={<IconKey />}
+                disabled={!site.siteKeyPrefix}
+                onClick={() => setRevokeOpen(true)}
+              >
+                吊销 Key
+              </Button>
+            }
+          />
+          <List.Item
+            main={
+              <div className="marku-list-main">
+                <Space vertical align="start" spacing={4}>
+                  <Typography.Text strong>
+                    {site.status === 'active' ? '停用站点' : '启用站点'}
+                  </Typography.Text>
+                  <Typography.Paragraph size="small" type="tertiary">
+                    停用会保留全部数据，随时可以重新启用。
+                  </Typography.Paragraph>
+                </Space>
+              </div>
+            }
+            extra={
+              <Button
+                theme="outline"
+                type="tertiary"
+                size="small"
+                icon={<StatusIcon />}
+                loading={toggleStatusMutation.isPending}
+                onClick={() =>
+                  toggleStatusMutation.mutate(
+                    site.status === 'active' ? 'disabled' : 'active',
+                  )
+                }
+              >
+                {site.status === 'active' ? '停用' : '启用'}
+              </Button>
+            }
+          />
+          <List.Item
+            main={
+              <div className="marku-list-main">
+                <Space vertical align="start" spacing={4}>
+                  <Typography.Text strong>删除站点</Typography.Text>
+                  <Typography.Paragraph size="small" type="tertiary">
+                    软删除后站点将从管理后台移除，历史数据不会立即物理清除。
+                  </Typography.Paragraph>
+                </Space>
+              </div>
+            }
+            extra={
+              <Button
+                theme="solid"
+                type="danger"
+                size="small"
+                icon={<IconDelete />}
+                onClick={() => setDeleteOpen(true)}
+              >
+                删除站点
+              </Button>
+            }
+          />
+        </List>
       </Card>
 
       <EditSiteDialog

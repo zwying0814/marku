@@ -9,8 +9,11 @@ import {
   IconStar,
 } from '@douyinfe/semi-icons'
 import {
+  Avatar,
   Banner,
+  Button,
   Card,
+  List,
   Typography,
 } from '@douyinfe/semi-ui'
 import { useQuery } from '@tanstack/react-query'
@@ -21,7 +24,6 @@ import { PageHeader } from '@/components/PageHeader'
 import { StatCard } from '@/components/StatCard'
 import { TrendChart } from '@/components/TrendChart'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { RangeSwitcher } from '@/components/ui/range-switcher'
@@ -63,8 +65,12 @@ export function DashboardPage() {
         actions={
           <>
             <RangeSwitcher value={range} onChange={setRange} />
-            <Button onClick={() => navigate('/sites?create=1')}>
-              <IconPlus size="small" />
+            <Button
+              theme="solid"
+              type="primary"
+              icon={<IconPlus />}
+              onClick={() => navigate('/sites?create=1')}
+            >
               新建站点
             </Button>
           </>
@@ -180,11 +186,13 @@ export function DashboardPage() {
                 </Typography.Paragraph>
                 <Button
                   className="marku-onboarding-action"
-                  variant="outline"
+                  theme="outline"
+                  type="tertiary"
+                  icon={<IconArrowUpRight />}
+                  iconPosition="right"
                   onClick={() => navigate('/sites?create=1')}
                 >
                   开始创建
-                  <IconArrowUpRight size="small" />
                 </Button>
               </Card>
 
@@ -253,38 +261,59 @@ export function DashboardPage() {
             title="从第一个站点开始"
             description="创建站点后，这里会展示站点状态、评论入口和最近数据。"
             action={
-              <Button onClick={() => navigate('/sites?create=1')}>
-                <IconPlus size="small" />
+              <Button
+                theme="solid"
+                type="primary"
+                icon={<IconPlus />}
+                onClick={() => navigate('/sites?create=1')}
+              >
                 创建站点
               </Button>
             }
           />
         ) : (
-          <div className="marku-site-list">
-            {sites.map((site) => (
-              <Link
-                key={site.id}
-                to={`/sites/${site.id}`}
-                className="marku-site-row"
-              >
-                <span className="marku-site-row-icon">
-                  <IconGlobe />
-                </span>
-                <div className="marku-site-row-main">
-                  <strong>{site.name}</strong>
-                  <span>{site.domain || `/${site.slug}`}</span>
-                </div>
-                <div className="marku-site-row-meta">
-                  <span>{moderationMeta[site.commentModeration].label}</span>
-                  <span>{formatDate(site.createdAt)}</span>
-                </div>
-                <Badge variant={siteStatusMeta[site.status].variant}>
-                  {siteStatusMeta[site.status].label}
-                </Badge>
-                <IconArrowUpRight className="marku-row-arrow" size="small" />
-              </Link>
-            ))}
-          </div>
+          <List
+            dataSource={sites}
+            renderItem={(site) => (
+              <List.Item key={site.id}>
+                <Link
+                  to={`/sites/${site.id}`}
+                  className="marku-site-row-link"
+                >
+                  <Avatar color="grey" shape="square">
+                    <IconGlobe />
+                  </Avatar>
+                  <div className="marku-site-row-main">
+                    <Typography.Text
+                      strong
+                      ellipsis={{ showTooltip: true }}
+                    >
+                      {site.name}
+                    </Typography.Text>
+                    <Typography.Text
+                      ellipsis={{ showTooltip: true }}
+                      size="small"
+                      type="tertiary"
+                    >
+                      {site.domain || `/${site.slug}`}
+                    </Typography.Text>
+                  </div>
+                  <div className="marku-site-row-meta">
+                    <Typography.Text size="small" type="tertiary">
+                      {moderationMeta[site.commentModeration].label}
+                    </Typography.Text>
+                    <Typography.Text size="small" type="tertiary">
+                      {formatDate(site.createdAt)}
+                    </Typography.Text>
+                  </div>
+                  <Badge variant={siteStatusMeta[site.status].variant}>
+                    {siteStatusMeta[site.status].label}
+                  </Badge>
+                  <IconArrowUpRight size="small" />
+                </Link>
+              </List.Item>
+            )}
+          />
         )}
       </Card>
     </div>

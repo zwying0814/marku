@@ -1,5 +1,28 @@
 import { Typography } from '@douyinfe/semi-ui'
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+
+type PageHeaderTargets = {
+  titleTarget: HTMLElement | null
+  actionsTarget: HTMLElement | null
+}
+
+const PageHeaderContext = createContext<PageHeaderTargets>({
+  titleTarget: null,
+  actionsTarget: null,
+})
+
+export function PageHeaderProvider({
+  titleTarget,
+  actionsTarget,
+  children,
+}: PageHeaderTargets & { children: ReactNode }) {
+  return (
+    <PageHeaderContext.Provider value={{ titleTarget, actionsTarget }}>
+      {children}
+    </PageHeaderContext.Provider>
+  )
+}
 
 export function PageHeader({
   eyebrow,
@@ -12,26 +35,45 @@ export function PageHeader({
   description?: string
   actions?: ReactNode
 }) {
+  const { titleTarget, actionsTarget } = useContext(PageHeaderContext)
+
   return (
-    <header className="marku-page-header">
-      <div className="marku-page-header-copy">
-        {eyebrow ? (
-          <Typography.Text className="marku-page-eyebrow">
-            {eyebrow}
-          </Typography.Text>
-        ) : null}
-        <Typography.Title heading={2} className="marku-page-title">
-          {title}
-        </Typography.Title>
-        {description ? (
-          <Typography.Paragraph className="marku-page-description">
-            {description}
-          </Typography.Paragraph>
-        ) : null}
-      </div>
-      {actions ? (
-        <div className="marku-page-header-actions">{actions}</div>
-      ) : null}
-    </header>
+    <>
+      {titleTarget
+        ? createPortal(
+            <div className="marku-header-title">
+              {eyebrow ? (
+                <Typography.Text
+                  className="marku-header-eyebrow"
+                  type="tertiary"
+                >
+                  {eyebrow}
+                </Typography.Text>
+              ) : null}
+              <Typography.Title
+                heading={5}
+                className="marku-header-heading"
+              >
+                {title}
+              </Typography.Title>
+              {description ? (
+                <Typography.Text
+                  className="marku-header-description"
+                  type="tertiary"
+                >
+                  {description}
+                </Typography.Text>
+              ) : null}
+            </div>,
+            titleTarget,
+          )
+        : null}
+      {actions && actionsTarget
+        ? createPortal(
+            <div className="marku-header-page-actions">{actions}</div>,
+            actionsTarget,
+          )
+        : null}
+    </>
   )
 }

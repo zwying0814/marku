@@ -1,8 +1,7 @@
 import { IconKey, IconShield } from '@douyinfe/semi-icons'
-import { Banner, Card, Typography } from '@douyinfe/semi-ui'
+import { Banner, Button, Card, Typography } from '@douyinfe/semi-ui'
 
 import { CopyButton } from '@/components/ui/copy-button'
-import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import type { SiteWithKey } from '@/types/api'
 
@@ -22,14 +21,14 @@ export function SiteKeyDialog({
       size="lg"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>
+          <Button theme="outline" type="tertiary" onClick={onClose}>
             我已保存
           </Button>
           <CopyButton
             value={site?.siteKey ?? ''}
             label="复制 Site Key"
-            size="md"
-            variant="primary"
+            theme="solid"
+            type="primary"
           />
         </>
       }
@@ -61,7 +60,9 @@ export function SiteKeyDialog({
             <CopyButton
               value={site?.siteKey ?? ''}
               showLabel={false}
-              variant="ghost"
+              size="small"
+              theme="borderless"
+              type="tertiary"
               className="marku-key-copy"
             />
           </div>

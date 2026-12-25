@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Col, Form, Row, Toast } from '@douyinfe/semi-ui'
+import { Button, Col, Form, Row, Toast } from '@douyinfe/semi-ui'
 import type { FormApi } from '@douyinfe/semi-ui/lib/es/form/interface'
 import { useEffect, useRef } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { adminApi } from '@/lib/admin-api'
 import { queryKeys } from '@/lib/query-keys'
@@ -80,15 +79,16 @@ export function EditSiteDialog({
       footer={
         <>
           <Button
-            type="button"
-            variant="outline"
+            theme="outline"
+            type="tertiary"
             onClick={onClose}
             disabled={mutation.isPending}
           >
             取消
           </Button>
           <Button
-            type="button"
+            theme="solid"
+            type="primary"
             loading={mutation.isPending}
               onClick={() => formApiRef.current?.submitForm()}
           >

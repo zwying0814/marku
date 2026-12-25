@@ -9,13 +9,12 @@ import {
   IconShield,
   IconTick,
 } from '@douyinfe/semi-icons'
-import { Form, Toast } from '@douyinfe/semi-ui'
+import { Button, Form, Toast } from '@douyinfe/semi-ui'
 import type { FormApi } from '@douyinfe/semi-ui/lib/es/form/interface'
 import { useRef } from 'react'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Drawer } from '@/components/ui/drawer'
 import { adminApi } from '@/lib/admin-api'
 import { commentStatusMeta } from '@/lib/constants'
@@ -97,44 +96,44 @@ export function CommentDetailDrawer({
         comment ? (
           <div className="marku-detail-actions">
             <Button
-              type="button"
-              size="sm"
-              variant="outline"
+              size="small"
+              theme="outline"
+              type="tertiary"
+              icon={<IconTick />}
               disabled={busy || comment.status === 'approved'}
               onClick={() => statusMutation.mutate('approved')}
             >
-              <IconTick size="small" />
               通过
             </Button>
             <Button
-              type="button"
-              size="sm"
-              variant="outline"
+              size="small"
+              theme="outline"
+              type="tertiary"
+              icon={<IconClose />}
               disabled={busy || comment.status === 'rejected'}
               onClick={() => statusMutation.mutate('rejected')}
             >
-              <IconClose size="small" />
               拒绝
             </Button>
             <Button
-              type="button"
-              size="sm"
-              variant="outline"
+              size="small"
+              theme="outline"
+              type="tertiary"
+              icon={<IconShield />}
               disabled={busy || comment.status === 'spam'}
               onClick={() => statusMutation.mutate('spam')}
             >
-              <IconShield size="small" />
               垃圾
             </Button>
             <Button
-              type="button"
-              size="sm"
-              variant="danger"
+              size="small"
+              theme="solid"
+              type="danger"
+              icon={<IconDelete />}
               className="marku-action-end"
               disabled={busy}
               onClick={() => onDelete(comment)}
             >
-              <IconDelete size="small" />
               删除
             </Button>
           </div>
@@ -223,8 +222,9 @@ export function CommentDetailDrawer({
                 </span>
                 {comment.ipHash ? (
                   <Button
-                    variant="ghost"
-                    size="icon"
+                    theme="borderless"
+                    type="tertiary"
+                    icon={<IconCopy />}
                     aria-label="复制 IP 哈希"
                     onClick={() => {
                       navigator.clipboard
@@ -232,9 +232,7 @@ export function CommentDetailDrawer({
                         .then(() => Toast.success('已复制'))
                         .catch(() => Toast.error('复制失败'))
                     }}
-                  >
-                    <IconCopy size="small" />
-                  </Button>
+                  />
                 ) : null}
               </dd>
             </div>
@@ -313,8 +311,10 @@ export function CommentDetailDrawer({
               />
               <div className="marku-reply-actions">
                 <Button
-                  type="submit"
-                  size="sm"
+                  htmlType="submit"
+                  size="small"
+                  theme="solid"
+                  type="primary"
                   loading={replyMutation.isPending}
                 >
                   发布回复

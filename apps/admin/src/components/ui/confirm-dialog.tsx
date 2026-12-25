@@ -1,6 +1,6 @@
 import { IconAlertTriangle } from '@douyinfe/semi-icons'
+import { Button } from '@douyinfe/semi-ui'
 
-import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 
 type ConfirmDialogProps = {
@@ -36,16 +36,16 @@ export function ConfirmDialog({
       footer={
         <>
           <Button
-            type="button"
-            variant="outline"
+            theme="outline"
+            type="tertiary"
             onClick={onClose}
             disabled={loading}
           >
             {cancelLabel}
           </Button>
           <Button
-            type="button"
-            variant={destructive ? 'danger' : 'primary'}
+            theme="solid"
+            type={destructive ? 'danger' : 'primary'}
             onClick={onConfirm}
             loading={loading}
           >

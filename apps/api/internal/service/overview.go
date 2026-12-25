@@ -2,7 +2,8 @@ package service
 
 import (
 	"fmt"
-	"time"
+
+	"marku/api/internal/timeutil"
 )
 
 type AdminOverview struct {
@@ -35,7 +36,7 @@ func (s *Service) GetAdminOverview(days int) (*AdminOverview, error) {
 		return nil, fmt.Errorf("get admin overview totals: %w", err)
 	}
 
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	since := now.AddDate(0, 0, -(days - 1))
 	viewRows, err := s.repository.ListOverviewViewTrend(since.Format("2006-01-02"))
 	if err != nil {

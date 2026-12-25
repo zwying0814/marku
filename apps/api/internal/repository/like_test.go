@@ -11,11 +11,12 @@ import (
 	gormlogger "gorm.io/gorm/logger"
 
 	"marku/api/internal/model"
+	"marku/api/internal/timeutil"
 )
 
 func TestSetLikeConcurrentIdempotent(t *testing.T) {
 	store := newLikeTestStore(t)
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	date := now.Format("2006-01-02")
 
 	const requests = 100
@@ -48,7 +49,7 @@ func TestSetLikeConcurrentIdempotent(t *testing.T) {
 
 func TestSetLikeConcurrentUniqueVisitors(t *testing.T) {
 	store := newLikeTestStore(t)
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	date := now.Format("2006-01-02")
 
 	const requests = 100
@@ -82,7 +83,7 @@ func TestSetLikeConcurrentUniqueVisitors(t *testing.T) {
 
 func TestToggleLikeConsistency(t *testing.T) {
 	store := newLikeTestStore(t)
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	date := now.Format("2006-01-02")
 
 	const requests = 100
@@ -122,7 +123,7 @@ func newLikeTestStore(t *testing.T) *Store {
 	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "likes.db")), &gorm.Config{
 		Logger: gormlogger.Default.LogMode(gormlogger.Silent),
 		NowFunc: func() time.Time {
-			return time.Now().UTC()
+			return timeutil.Now()
 		},
 	})
 	if err != nil {

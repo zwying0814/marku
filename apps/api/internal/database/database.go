@@ -15,6 +15,7 @@ import (
 	gormlogger "gorm.io/gorm/logger"
 
 	"marku/api/internal/config"
+	"marku/api/internal/timeutil"
 )
 
 func Open(cfg config.Config) (*gorm.DB, error) {
@@ -34,7 +35,7 @@ func Open(cfg config.Config) (*gorm.DB, error) {
 			},
 		),
 		NowFunc: func() time.Time {
-			return time.Now().UTC()
+			return timeutil.Now()
 		},
 	})
 	if err != nil {

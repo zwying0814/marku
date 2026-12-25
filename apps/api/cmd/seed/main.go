@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"time"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -16,6 +16,7 @@ import (
 	"marku/api/internal/repository"
 	"marku/api/internal/security"
 	"marku/api/internal/service"
+	"marku/api/internal/timeutil"
 )
 
 type demoSite struct {
@@ -105,6 +106,12 @@ func ensureSite(store *repository.Store, services *service.Service, demo demoSit
 }
 
 func seedComments(store *repository.Store, site *model.Site, paths []string) {
+	admin, err := store.FindUserByEmail(service.DefaultUserEmail)
+	if err != nil {
+		slog.Warn("find demo admin user", "error", err)
+		return
+	}
+
 	for _, path := range paths {
 		existing, err := store.ListApprovedCommentsByPath(site.ID, path)
 		if err != nil {
@@ -115,11 +122,15 @@ func seedComments(store *repository.Store, site *model.Site, paths []string) {
 			continue
 		}
 
+		author, err := ensureCommentUser(store, "Alice", "alice@example.com", "")
+		if err != nil {
+			slog.Warn("ensure demo comment author", "error", err)
+			continue
+		}
 		root := &model.Comment{
 			SiteID:      site.ID,
 			Path:        path,
-			AuthorName:  "Alice",
-			AuthorEmail: "alice@example.com",
+			UserID:      author.ID,
 			Content:     "This demo comment is seeded by Marku.",
 			ContentHash: security.HashContent("This demo comment is seeded by Marku."),
 			Status:      model.CommentStatusApproved,
@@ -134,12 +145,10 @@ func seedComments(store *repository.Store, site *model.Site, paths []string) {
 			SiteID:      site.ID,
 			Path:        path,
 			ParentID:    &root.ID,
-			AuthorName:  "Admin",
-			AuthorEmail: "admin@example.com",
+			UserID:      admin.ID,
 			Content:     "Thanks for reading the demo.",
 			ContentHash: security.HashContent("Thanks for reading the demo."),
 			Status:      model.CommentStatusApproved,
-			IsAdmin:     true,
 			UserAgent:   "seed",
 		}
 		if err := store.CreateComment(reply); err != nil {
@@ -148,8 +157,31 @@ func seedComments(store *repository.Store, site *model.Site, paths []string) {
 	}
 }
 
+func ensureCommentUser(store *repository.Store, name, email, website string) (*model.User, error) {
+	user, err := store.FindUserByEmail(email)
+	if err == nil {
+		return user, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+
+	user = &model.User{
+		Email:        strings.ToLower(strings.TrimSpace(email)),
+		PasswordHash: model.UnusablePasswordHash,
+		Nickname:     name,
+		Website:      website,
+		Role:         model.RoleGuest,
+		Status:       model.UserStatusActive,
+	}
+	if err := store.CreateUser(user); err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
 func seedViews(store *repository.Store, site *model.Site, paths []string) {
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	date := now.Format("2006-01-02")
 
 	for _, path := range paths {
@@ -170,7 +202,7 @@ func seedViews(store *repository.Store, site *model.Site, paths []string) {
 }
 
 func seedLikes(store *repository.Store, site *model.Site, paths []string) {
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	date := now.Format("2006-01-02")
 
 	for index, path := range paths {

@@ -206,6 +206,15 @@ components:
           description: 基于邮箱哈希生成的 Gravatar 风格头像地址，可通过 MARKU_AVATAR_MIRROR 与 MARKU_AVATAR_PARAMS 配置。
         nickname:
           type: string
+        website:
+          type: string
+          description: 用户个人网站。
+        badgeName:
+          type: string
+          description: 用户徽章名称；管理员未配置时默认「管理员」。
+        badgeColor:
+          type: string
+          description: 用户徽章颜色，十六进制色值。
         role:
           type: string
           enum: [admin, user, guest]
@@ -374,6 +383,11 @@ components:
           type: integer
           format: uint64
           nullable: true
+        userId:
+          type: integer
+          format: uint64
+          nullable: true
+          description: 评论作者关联的用户 ID；老数据在无邮箱时可能为空。
         authorName:
           type: string
         authorEmail:
@@ -384,6 +398,14 @@ components:
           description: 基于评论者邮箱哈希生成的头像地址。
         authorWebsite:
           type: string
+        authorRole:
+          type: string
+          description: 评论作者角色，来自关联用户；未关联用户时为空字符串。
+          enum: [admin, user, guest, ""]
+        badgeName:
+          type: string
+        badgeColor:
+          type: string
         content:
           type: string
         status:
@@ -391,6 +413,10 @@ components:
           enum: [pending, approved, rejected, spam]
         isAdmin:
           type: boolean
+          description: 由评论关联用户的角色推导，不是评论行上的独立字段。
+        isVerified:
+          type: boolean
+          description: 已登录用户或管理员为 true，匿名游客为 false。
         ipHash:
           type: string
         ipRegion:
@@ -415,6 +441,11 @@ components:
           type: integer
           format: uint64
           nullable: true
+        userId:
+          type: integer
+          format: uint64
+          nullable: true
+          description: 评论作者关联的用户 ID。
         authorName:
           type: string
         avatarUrl:
@@ -423,10 +454,22 @@ components:
           description: 基于评论者邮箱哈希生成的头像地址，不暴露原始邮箱。
         authorWebsite:
           type: string
+        authorRole:
+          type: string
+          description: 评论作者角色，来自关联用户。
+          enum: [admin, user, guest, ""]
+        badgeName:
+          type: string
+        badgeColor:
+          type: string
         content:
           type: string
         isAdmin:
           type: boolean
+          description: 由评论关联用户的角色推导。
+        isVerified:
+          type: boolean
+          description: 已登录用户或管理员为 true，匿名游客为 false。
         ipRegion:
           type: string
           description: 评论 IP 属地；未启用或无法解析时省略。
@@ -470,7 +513,7 @@ components:
           type: integer
     CreateCommentRequest:
       type: object
-      required: [path, authorName, content]
+      required: [path, content]
       properties:
         path:
           type: string
@@ -482,10 +525,12 @@ components:
         authorName:
           type: string
           maxLength: 100
+          description: 匿名评论必填；携带 Authorization 登录态时忽略并优先使用用户资料。
         authorEmail:
           type: string
           format: email
           maxLength: 255
+          description: 匿名评论必填；携带 Authorization 登录态时忽略。
         authorWebsite:
           type: string
           format: uri
@@ -809,6 +854,42 @@ components:
         count:
           type: integer
           format: int64
+    PublicUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: uint64
+        email:
+          type: string
+        nickname:
+          type: string
+        avatarUrl:
+          type: string
+          format: uri
+        website:
+          type: string
+        role:
+          type: string
+          enum: [admin, user, guest]
+        badgeName:
+          type: string
+        badgeColor:
+          type: string
+        isAdmin:
+          type: boolean
+        isVerified:
+          type: boolean
+    PublicLoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/PublicUser'
 paths:
   /healthz:
     get:
@@ -1335,6 +1416,61 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /api/v1/public/auth/login:
+    post:
+      tags: [Public Auth]
+      summary: Sign in as a registered user or admin
+      security:
+        - SiteKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login success
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/EnvelopeBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PublicLoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/public/auth/me:
+    get:
+      tags: [Public Auth]
+      summary: Current signed-in user
+      security:
+        - SiteKey: []
+          BearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/EnvelopeBase'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PublicUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /api/v1/public/comments:
     get:
       tags: [Public]
@@ -1363,6 +1499,8 @@ paths:
       summary: Submit comment
       security:
         - SiteKey: []
+        - SiteKey: []
+          BearerAuth: []
       requestBody:
         required: true
         content:

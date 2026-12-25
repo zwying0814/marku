@@ -180,7 +180,7 @@ curl -X POST http://localhost:36580/api/v1/public/views/batch \
 ```
 
 - `path` 会忽略 query 和 hash，并统一末尾斜杠。
-- `visitorId` 可选。开启 `MARKU_VIEW_DEDUPE_BY_VISITOR_DAY` 后，同一访客、同一路径、同一 UTC 日期只计入一次 `uniqueViews`，但 `views` 仍会按上报次数累加。
+- `visitorId` 可选。开启 `MARKU_VIEW_DEDUPE_BY_VISITOR_DAY` 后，同一访客、同一路径、同一东八区（UTC+8）日期只计入一次 `uniqueViews`，但 `views` 仍会按上报次数累加。
 - `MARKU_VIEW_FILTER_BOTS=true` 时会过滤常见爬虫 UA，包括 `curl`、`wget`、`Googlebot` 等；本地用 curl 测试时请显式传浏览器 UA，或关闭该开关。
 - 批量查询最多 `MARKU_VIEW_MAX_BATCH_PATHS` 个路径（默认 100，范围 1–100），缺失路径返回 0。
 
@@ -268,6 +268,14 @@ pnpm seed
 
 会创建两个演示站点、示例评论、浏览量和点赞数据。站点已存在时会复用，不会重复创建点赞记录。
 
+## 测试数据
+
+```bash
+pnpm seed:test
+```
+
+会幂等写入 `*.test` 邮箱的测试用户（管理员、普通用户、禁用用户、游客）、`seedtest-*` 测试站点，以及包含多种状态和层级的评论、最近 14 天的浏览量与点赞数据。测试账号共用同一个测试密码，执行结束时会打印登录邮箱和密码。
+
 ## 主要接口
 
 | 方法 | 路径 | 说明 |
@@ -341,6 +349,13 @@ go run ./cmd/migrate
 
 当前迁移模型为 `User`、`Site`、`Comment`、`PageStat`、`PageViewDaily`、`PageViewVisitor`、`LikeStat`、`LikeRecord` 和 `LikeDaily`。启动时如果 `MARKU_DB_AUTO_MIGRATE=true` 会自动执行。
 
+应用统一使用东八区（UTC+8）生成和解释时间：写入数据库的时间、按日统计与日期筛选均以东八区为准。
+旧版本以 UTC 写入的历史数据不会自动转换，需要重建数据库或手动转换。
+
+> **破坏性变更**：评论作者改为通过 `user_id` 关联 `users` 表，不再保存作者快照字段
+> （`author_name`、`author_email`、`author_website`、`is_admin`）。不做旧数据迁移，
+> 升级时请备份后重建数据库，否则旧表结构无法写入新评论。
+
 ## 配置说明
 
 完整变量见 `.env.example`。生产环境必须设置：
@@ -365,12 +380,13 @@ IP 属地与 UA 相关变量：
 
 ```dotenv
 MARKU_IP_REGION_ENABLED=false
-MARKU_IP_REGION_DB_PATH=./data/ip2region.xdb
+MARKU_IP_REGION_DB_PATH=./data/qqwry.ipdb
 MARKU_IP_REGION_PRECISION=province
 ```
 
-IP 属地支持 ip2region `.xdb` 与标准版 qqwry `.ipdb`。默认不启用；数据库缺失或损坏时
-API 会输出警告并禁用解析，不影响评论提交。管理员回复也会记录回复请求的真实 UA 与属地。
+IP 属地推荐标准版 qqwry `.ipdb`（同时支持 IPv4 与 IPv6），也支持 ip2region `.xdb`。
+默认不启用；数据库缺失或损坏时 API 会输出警告并禁用解析，不影响评论提交。
+管理员回复也会记录回复请求的真实 UA 与属地。
 
 头像相关变量：
 
@@ -400,11 +416,11 @@ MARKU_DB_DSN=./data/marku.db
 
 # MySQL
 MARKU_DB_DRIVER=mysql
-MARKU_DB_DSN=user:password@tcp(127.0.0.1:3306)/marku?charset=utf8mb4&parseTime=True&loc=Local
+MARKU_DB_DSN=user:password@tcp(127.0.0.1:3306)/marku?charset=utf8mb4&parseTime=True&loc=Asia%2FShanghai
 
 # PostgreSQL
 MARKU_DB_DRIVER=postgres
-MARKU_DB_DSN=host=127.0.0.1 user=marku password=secret dbname=marku port=5432 sslmode=disable
+MARKU_DB_DSN=host=127.0.0.1 user=marku password=secret dbname=marku port=5432 sslmode=disable TimeZone=Asia/Shanghai
 ```
 
 全局 IP 限流是单进程内存实现，仅作用于 `/api/v1`，多实例部署时需要改为网关限流或 Redis 共享限流。评论频率限制基于数据库查询，会随实例共享。

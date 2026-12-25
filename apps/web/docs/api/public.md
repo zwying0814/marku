@@ -30,6 +30,52 @@ GET /api/v1/public/site
 }
 ```
 
+## 登录
+
+前台管理员或已注册用户可通过公共接口登录，获取后续评论使用的 JWT：
+
+```http
+POST /api/v1/public/auth/login
+Content-Type: application/json
+```
+
+```json
+{
+  "email": "owner@example.com",
+  "password": "your-password"
+}
+```
+
+响应 `data`：
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "expiresAt": "2026-12-26T08:00:00Z",
+  "user": {
+    "id": 1,
+    "email": "owner@example.com",
+    "nickname": "Owner",
+    "avatarUrl": "https://www.gravatar.com/avatar/...?sha256=1&d=mp&s=240",
+    "website": "https://example.com",
+    "role": "admin",
+    "badgeName": "管理员",
+    "badgeColor": "#0083FF",
+    "isAdmin": true,
+    "isVerified": true
+  }
+}
+```
+
+读取当前登录用户：
+
+```http
+GET /api/v1/public/auth/me
+Authorization: Bearer <token>
+```
+
+`guest` 账号不能通过该接口登录；账号被禁用返回 `403`，凭据错误返回 `401`。
+
 ## 聚合统计
 
 ```http
@@ -91,11 +137,14 @@ GET /api/v1/public/comments?path=/posts/hello&page=1&pageSize=20&sort=asc
     {
       "id": 1,
       "parentId": null,
+      "userId": 8,
       "authorName": "Alice",
       "avatarUrl": "https://www.gravatar.com/avatar/ff8d9819fc0e12bf0d24892e45987e249a28dce836a85cad60e28eaaa8c6d976?sha256=1&d=mp&s=240",
       "authorWebsite": "https://alice.example.com",
+      "authorRole": "guest",
       "content": "谢谢分享。",
       "isAdmin": false,
+      "isVerified": false,
       "ipRegion": "福建",
       "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
       "createdAt": "2026-11-24T08:00:00Z",
@@ -103,11 +152,16 @@ GET /api/v1/public/comments?path=/posts/hello&page=1&pageSize=20&sort=asc
         {
           "id": 2,
           "parentId": 1,
+          "userId": 1,
           "authorName": "Admin",
           "avatarUrl": "https://www.gravatar.com/avatar/...?sha256=1&d=mp&s=240",
           "authorWebsite": "",
+          "authorRole": "admin",
+          "badgeName": "管理员",
+          "badgeColor": "#0083FF",
           "content": "感谢阅读。",
           "isAdmin": true,
+          "isVerified": true,
           "ipRegion": "福建",
           "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
           "createdAt": "2026-11-24T08:05:00Z"
@@ -127,6 +181,10 @@ GET /api/v1/public/comments?path=/posts/hello&page=1&pageSize=20&sort=asc
 `MARKU_IP_REGION_ENABLED` 且解析成功时才返回；它不包含原始 IP。
 `ua` 是评论的原始 User-Agent，未记录时省略。管理后台会进一步解析出浏览器与系统信息。
 `ua` 可由提交方覆盖，属于不可信展示数据，前端必须按文本渲染。
+
+`authorName`、`avatarUrl`、`authorWebsite`、`authorRole`、`badgeName`、`badgeColor`、
+`isAdmin` 与 `isVerified` 均从评论关联的用户解析；前端应依据 `badgeName` 或
+`authorRole` 展示身份，不要通过昵称或邮箱判断管理员。
 
 `avatarUrl` 由后端使用评论者邮箱的哈希生成，原始邮箱不会暴露。默认使用
 SHA-256 哈希与 Gravatar 默认头像（`d=mp&s=240`），可通过
@@ -153,6 +211,9 @@ Content-Type: application/json
   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 }
 ```
+
+携带 `Authorization: Bearer <token>` 时以当前登录用户身份评论，此时可省略
+`authorName`，其余作者资料被忽略；匿名评论填写了已注册账号的邮箱会返回 `403`。
 
 `ua` 可选，用于覆盖请求头中的 User-Agent（与 Artalk 的前端修正行为一致）；不传或为空白时
 使用请求的 `User-Agent`，最长保存 512 字节。

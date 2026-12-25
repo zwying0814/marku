@@ -36,7 +36,7 @@ func TestLoadFromDefaults(t *testing.T) {
 	if cfg.Comment.MaxLength != 2000 || cfg.Comment.MaxDepth != 3 || cfg.Comment.RateLimitMax != 5 {
 		t.Fatalf("unexpected comment defaults: %+v", cfg.Comment)
 	}
-	if cfg.IPRegion.Enabled || cfg.IPRegion.DBPath != "./data/ip2region.xdb" || cfg.IPRegion.Precision != IPRegionPrecisionProvince {
+	if cfg.IPRegion.Enabled || cfg.IPRegion.DBPath != "./data/qqwry.ipdb" || cfg.IPRegion.Precision != IPRegionPrecisionProvince {
 		t.Fatalf("unexpected IP region defaults: %+v", cfg.IPRegion)
 	}
 	if cfg.Avatar.Mirror != "https://www.gravatar.com/avatar/" || cfg.Avatar.Params != "sha256=1&d=mp&s=240" {

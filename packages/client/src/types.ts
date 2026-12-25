@@ -9,11 +9,16 @@ export interface PublicSite {
 export interface PublicComment {
   id?: number
   parentId?: number | null
+  userId?: number
   authorName?: string
   avatarUrl?: string
   authorWebsite?: string
+  authorRole?: 'admin' | 'user' | 'guest' | ''
+  badgeName?: string
+  badgeColor?: string
   content?: string
   isAdmin?: boolean
+  isVerified?: boolean
   ipRegion?: string
   ua?: string
   createdAt?: string
@@ -37,7 +42,7 @@ export interface CommentListQuery {
 export interface CreateCommentInput {
   path: string
   parentId?: number | null
-  authorName: string
+  authorName?: string
   authorEmail?: string
   authorWebsite?: string
   content: string
@@ -50,6 +55,30 @@ export interface CommentSubmitResult {
   id?: number
   status?: 'pending' | 'approved'
   createdAt?: string
+}
+
+export interface PublicUser {
+  id?: number
+  email?: string
+  nickname?: string
+  avatarUrl?: string
+  website?: string
+  role?: 'admin' | 'user' | 'guest'
+  badgeName?: string
+  badgeColor?: string
+  isAdmin?: boolean
+  isVerified?: boolean
+}
+
+export interface PublicLoginInput {
+  email: string
+  password: string
+}
+
+export interface PublicLoginResult {
+  token?: string
+  expiresAt?: string
+  user?: PublicUser
 }
 
 export interface PageStats {

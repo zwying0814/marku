@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"marku/api/internal/model"
+	"marku/api/internal/timeutil"
 )
 
 type CommentListFilter struct {
@@ -36,7 +37,7 @@ func (s *Store) CreateComment(comment *model.Comment) error {
 
 func (s *Store) FindCommentByID(id uint) (*model.Comment, error) {
 	var comment model.Comment
-	if err := s.db.First(&comment, id).Error; err != nil {
+	if err := s.db.Preload("User").First(&comment, id).Error; err != nil {
 		return nil, err
 	}
 	return &comment, nil
@@ -44,7 +45,7 @@ func (s *Store) FindCommentByID(id uint) (*model.Comment, error) {
 
 func (s *Store) FindCommentByIDAndSite(id, siteID uint) (*model.Comment, error) {
 	var comment model.Comment
-	if err := s.db.Where("id = ? AND site_id = ?", id, siteID).First(&comment).Error; err != nil {
+	if err := s.db.Preload("User").Where("id = ? AND site_id = ?", id, siteID).First(&comment).Error; err != nil {
 		return nil, err
 	}
 	return &comment, nil
@@ -53,6 +54,7 @@ func (s *Store) FindCommentByIDAndSite(id, siteID uint) (*model.Comment, error) 
 func (s *Store) ListApprovedCommentsByPath(siteID uint, path string) ([]model.Comment, error) {
 	var comments []model.Comment
 	err := s.db.
+		Preload("User").
 		Where("site_id = ? AND path = ? AND status = ?", siteID, path, model.CommentStatusApproved).
 		Order("created_at ASC, id ASC").
 		Find(&comments).Error
@@ -94,7 +96,12 @@ func (s *Store) ListComments(filter CommentListFilter) ([]model.Comment, int64, 
 	}
 	if filter.Search != "" {
 		like := "%" + filter.Search + "%"
-		query = query.Where("author_name LIKE ? OR author_email LIKE ? OR content LIKE ?", like, like, like)
+		userQuery := s.db.Model(&model.User{}).Select("id").
+			Where("nickname LIKE ? OR email LIKE ?", like, like)
+		query = query.Where(
+			"content LIKE ? OR user_id IN (?)",
+			like, userQuery,
+		)
 	}
 	if filter.From != nil {
 		query = query.Where("created_at >= ?", *filter.From)
@@ -115,6 +122,7 @@ func (s *Store) ListComments(filter CommentListFilter) ([]model.Comment, int64, 
 
 	var comments []model.Comment
 	if err := query.
+		Preload("User").
 		Order(order).
 		Offset((filter.Page - 1) * filter.PageSize).
 		Limit(filter.PageSize).
@@ -176,7 +184,7 @@ func (s *Store) ListDailyCommentCounts(siteID uint, since time.Time) ([]DailyCom
 
 	byDate := make(map[string]DailyCommentCount)
 	for _, comment := range comments {
-		date := comment.CreatedAt.UTC().Format("2006-01-02")
+		date := timeutil.Date(comment.CreatedAt)
 		count := byDate[date]
 		count.Date = date
 		count.Comments++

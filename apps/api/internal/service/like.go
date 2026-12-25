@@ -2,9 +2,9 @@ package service
 
 import (
 	"fmt"
-	"time"
 
 	"marku/api/internal/model"
+	"marku/api/internal/timeutil"
 )
 
 type LikeState struct {
@@ -48,7 +48,7 @@ func (s *Service) SetLike(site *model.Site, rawPath, visitorID string, liked boo
 		return LikeState{}, err
 	}
 
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	likes, _, err := s.repository.SetLike(
 		site.ID,
 		path,
@@ -80,7 +80,7 @@ func (s *Service) ToggleLike(site *model.Site, rawPath, visitorID string) (LikeS
 		return LikeState{}, err
 	}
 
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	likes, liked, err := s.repository.ToggleLike(
 		site.ID,
 		path,
@@ -162,7 +162,7 @@ func (s *Service) GetSiteLikeStats(siteID uint, rawPath string, days, topLimit i
 		}
 	}
 
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	since := now.AddDate(0, 0, -(days - 1))
 	rows, err := s.repository.ListDailyLikeTrend(siteID, path, since.Format("2006-01-02"))
 	if err != nil {

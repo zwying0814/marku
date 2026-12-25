@@ -12,7 +12,10 @@ import type {
   PageStats,
   PageViewItem,
   PublicCommentPage,
+  PublicLoginInput,
+  PublicLoginResult,
   PublicSite,
+  PublicUser,
   RecordViewResult,
 } from './types'
 
@@ -33,6 +36,7 @@ export interface MarkuClientOptions {
 export interface RequestOptions {
   signal?: AbortSignal
   timeoutMs?: number
+  token?: string
 }
 
 type QueryValue = string | number | boolean | null | undefined
@@ -139,6 +143,25 @@ export class MarkuClient {
   async pageStats(path: string, options: RequestOptions = {}): Promise<PageStats> {
     const [stats] = await this.stats(path, options)
     return stats ?? { path: normalizePath(path) }
+  }
+
+  readonly auth = {
+    login: async (
+      input: PublicLoginInput,
+      options: RequestOptions = {},
+    ): Promise<PublicLoginResult> => {
+      const data = await this.request<PublicLoginResult>('/public/auth/login', {
+        ...options,
+        method: 'POST',
+        body: input,
+      })
+      return data ?? {}
+    },
+
+    me: async (options: RequestOptions = {}): Promise<PublicUser> => {
+      const data = await this.request<PublicUser>('/public/auth/me', options)
+      return data ?? {}
+    },
   }
 
   readonly comments = {
@@ -318,6 +341,7 @@ export class MarkuClient {
       'X-Site-Key': this.siteKey,
       ...this.headers,
     }
+    if (input.token) headers.Authorization = `Bearer ${input.token}`
     const init: RequestInit = {
       method: input.method ?? 'GET',
       headers,

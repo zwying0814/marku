@@ -12,6 +12,7 @@ import (
 	"marku/api/internal/model"
 	"marku/api/internal/response"
 	"marku/api/internal/service"
+	"marku/api/internal/timeutil"
 )
 
 type adminCommentsQuery struct {
@@ -43,13 +44,18 @@ type adminCommentResponse struct {
 	SiteID        uint      `json:"siteId"`
 	Path          string    `json:"path"`
 	ParentID      *uint     `json:"parentId"`
+	UserID        *uint     `json:"userId,omitempty"`
 	AuthorName    string    `json:"authorName"`
 	AuthorEmail   string    `json:"authorEmail"`
 	AvatarURL     string    `json:"avatarUrl"`
 	AuthorWebsite string    `json:"authorWebsite"`
+	AuthorRole    string    `json:"authorRole"`
+	BadgeName     string    `json:"badgeName,omitempty"`
+	BadgeColor    string    `json:"badgeColor,omitempty"`
 	Content       string    `json:"content"`
 	Status        string    `json:"status"`
 	IsAdmin       bool      `json:"isAdmin"`
+	IsVerified    bool      `json:"isVerified"`
 	IPHash        string    `json:"ipHash"`
 	IPRegion      string    `json:"ipRegion"`
 	UserAgent     string    `json:"userAgent"`
@@ -94,7 +100,7 @@ func ListAdminComments(services *service.Service) gin.HandlerFunc {
 
 		items := make([]adminCommentResponse, 0, len(comments))
 		for index := range comments {
-			items = append(items, newAdminCommentResponse(&comments[index], services.AvatarURL(comments[index].AuthorEmail)))
+			items = append(items, newAdminCommentResponse(&comments[index], services.AvatarURL))
 		}
 
 		response.OK(c, gin.H{
@@ -131,19 +137,19 @@ func parseCommentDateRange(rawFrom, rawTo string) (*time.Time, *time.Time, error
 	var to *time.Time
 
 	if rawFrom != "" {
-		value, err := time.Parse("2006-01-02", rawFrom)
+		value, err := timeutil.ParseDate(rawFrom)
 		if err != nil {
 			return nil, nil, errors.New("from must be a date in YYYY-MM-DD format")
 		}
-		start := value.UTC()
+		start := value
 		from = &start
 	}
 	if rawTo != "" {
-		value, err := time.Parse("2006-01-02", rawTo)
+		value, err := timeutil.ParseDate(rawTo)
 		if err != nil {
 			return nil, nil, errors.New("to must be a date in YYYY-MM-DD format")
 		}
-		end := value.UTC().AddDate(0, 0, 1)
+		end := value.AddDate(0, 0, 1)
 		to = &end
 	}
 	if from != nil && to != nil && !from.Before(*to) {
@@ -170,7 +176,7 @@ func UpdateCommentStatus(services *service.Service) gin.HandlerFunc {
 			writeServiceError(c, err)
 			return
 		}
-		response.OK(c, newAdminCommentResponse(comment, services.AvatarURL(comment.AuthorEmail)))
+		response.OK(c, newAdminCommentResponse(comment, services.AvatarURL))
 	}
 }
 
@@ -217,7 +223,7 @@ func ReplyComment(services *service.Service) gin.HandlerFunc {
 			writeServiceError(c, err)
 			return
 		}
-		response.Created(c, newAdminCommentResponse(comment, services.AvatarURL(comment.AuthorEmail)))
+		response.Created(c, newAdminCommentResponse(comment, services.AvatarURL))
 	}
 }
 
@@ -243,19 +249,25 @@ func BulkCommentAction(services *service.Service) gin.HandlerFunc {
 	}
 }
 
-func newAdminCommentResponse(comment *model.Comment, avatarURL string) adminCommentResponse {
+func newAdminCommentResponse(comment *model.Comment, avatarURL func(string) string) adminCommentResponse {
+	author := resolveCommentAuthor(comment)
 	return adminCommentResponse{
 		ID:            comment.ID,
 		SiteID:        comment.SiteID,
 		Path:          comment.Path,
 		ParentID:      comment.ParentID,
-		AuthorName:    comment.AuthorName,
-		AuthorEmail:   comment.AuthorEmail,
-		AvatarURL:     avatarURL,
-		AuthorWebsite: comment.AuthorWebsite,
+		UserID:        commentUserID(comment),
+		AuthorName:    author.Name,
+		AuthorEmail:   author.Email,
+		AvatarURL:     avatarURL(author.Email),
+		AuthorWebsite: author.Website,
+		AuthorRole:    author.Role,
+		BadgeName:     author.BadgeName,
+		BadgeColor:    author.BadgeColor,
 		Content:       comment.Content,
 		Status:        comment.Status,
-		IsAdmin:       comment.IsAdmin,
+		IsAdmin:       author.IsAdmin,
+		IsVerified:    author.IsVerified,
 		IPHash:        comment.IPHash,
 		IPRegion:      comment.IPRegion,
 		UserAgent:     comment.UserAgent,

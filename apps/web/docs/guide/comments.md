@@ -50,6 +50,10 @@ Content-Type: application/json
 }
 ```
 
+携带 `Authorization: Bearer <token>` 时会忽略请求体里的作者资料，使用当前登录用户的
+昵称、邮箱与网站；登录态可来自 `POST /api/v1/public/auth/login`。匿名评论必须填写
+`authorName` 与 `authorEmail`，系统按邮箱查找或创建 `guest` 用户。
+
 成功响应：
 
 ```json
@@ -74,8 +78,8 @@ Content-Type: application/json
 | 字段 | 限制 |
 | --- | --- |
 | `path` | 必填，最长 512 字符 |
-| `authorName` | 1–100 字符 |
-| `authorEmail` | 可选，合法邮箱，最长 255 字符 |
+| `authorName` | 匿名评论必填，1–100 字符；登录态下可省略 |
+| `authorEmail` | 匿名评论必填，合法邮箱，最长 255 字符；属于已注册账号时需先登录 |
 | `authorWebsite` | 可选，`http` / `https` URL，最长 255 字符 |
 | `content` | 必填，默认最多 2000 字符 |
 | `formStartedAt` | 表单打开时的 Unix 毫秒时间戳 |
@@ -92,12 +96,13 @@ Content-Type: application/json
 ## IP 属地与 UA
 
 IP 属地按 Artalk 的方式使用本地离线数据库，通过 `MARKU_IP_REGION_ENABLED=true`
-开启，默认关闭。支持 ip2region `.xdb` 与标准版 qqwry `.ipdb`，默认路径为
-`./data/ip2region.xdb`，可显示到国家、省份（默认）或城市：
+开启，默认关闭。推荐标准版 qqwry `.ipdb`（一个文件同时支持 IPv4 与 IPv6），
+也支持 ip2region `.xdb`；默认路径为 `./data/qqwry.ipdb`，可显示到国家、
+省份（默认）或城市：
 
 ```dotenv
 MARKU_IP_REGION_ENABLED=true
-MARKU_IP_REGION_DB_PATH=./data/ip2region.xdb
+MARKU_IP_REGION_DB_PATH=./data/qqwry.ipdb
 MARKU_IP_REGION_PRECISION=province
 ```
 
@@ -147,7 +152,7 @@ MARKU_COMMENT_MAX_DEPTH=3
 MARKU_COMMENT_MAX_LENGTH=2000
 MARKU_COMMENT_MAX_LINKS=3
 MARKU_IP_REGION_ENABLED=false
-MARKU_IP_REGION_DB_PATH=./data/ip2region.xdb
+MARKU_IP_REGION_DB_PATH=./data/qqwry.ipdb
 MARKU_IP_REGION_PRECISION=province
 ```
 
@@ -155,10 +160,33 @@ MARKU_IP_REGION_PRECISION=province
 
 管理员在 Admin 评论详情抽屉中回复。管理员回复：
 
-- `isAdmin=true`
+- 通过 `user_id` 关联当前管理员用户
+- 由用户角色推导 `authorRole=admin`、`isAdmin=true`、`isVerified=true`
+- 默认徽章为「管理员」，API 同时返回 `badgeName` / `badgeColor`
 - 状态为 `approved`
 - 与普通回复一样以楼中楼结构返回
 - 记录管理员回复请求的 User-Agent 与 IP 属地
+
+## 作者身份与徽章
+
+评论不再单独保存管理员布尔值，而是像 Artalk 一样通过 `user_id` 关联 `users` 表：
+
+- 匿名评论填写邮箱时，自动查找或创建 `guest` 用户。
+- 已注册用户（`user`）或管理员（`admin`）可调用
+  `POST /api/v1/public/auth/login` 获取 JWT，并在提交评论时携带
+  `Authorization: Bearer <token>`。
+- 管理员通过前台登录后提交的评论自动审核通过，并跳过反垃圾频率/重复检查。
+- 匿名请求若使用已注册账号的邮箱会返回 `403`，避免冒充管理员或其他用户。
+
+公共评论响应新增身份字段：
+
+- `userId`：关联用户 ID
+- `authorRole`：`admin` / `user` / `guest`，未关联用户时为空字符串
+- `badgeName`、`badgeColor`：用户徽章
+- `isAdmin`：由关联用户角色推导
+- `isVerified`：已注册用户或管理员为 `true`，匿名游客为 `false`
+
+前端展示徽章时应优先使用 `badgeName` / `badgeColor`，不要再通过作者昵称或邮箱判断管理员。
 
 ## 渲染安全
 

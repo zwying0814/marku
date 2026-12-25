@@ -17,6 +17,7 @@ import (
 	"marku/api/internal/model"
 	"marku/api/internal/repository"
 	"marku/api/internal/security"
+	"marku/api/internal/timeutil"
 )
 
 var (
@@ -93,7 +94,7 @@ func (s *Service) GetSiteCommentStats(siteID uint, days int) (*SiteCommentStats,
 		return nil, fmt.Errorf("get site comment totals: %w", err)
 	}
 
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	since := now.AddDate(0, 0, -(days - 1))
 	rows, err := s.repository.ListDailyCommentCounts(siteID, since)
 	if err != nil {
@@ -126,45 +127,23 @@ func (s *Service) GetSiteCommentStats(siteID uint, days int) (*SiteCommentStats,
 	}, nil
 }
 
-func (s *Service) CreatePublicComment(site *model.Site, input CreatePublicCommentInput, clientIP, userAgent string) (*model.Comment, error) {
+func (s *Service) CreatePublicComment(site *model.Site, actor *model.User, input CreatePublicCommentInput, clientIP, userAgent string) (*model.Comment, error) {
 	if site == nil {
 		return nil, fmt.Errorf("%w: site is required", ErrInvalidCommentInput)
 	}
 	if site.Status != model.SiteStatusActive {
 		return nil, ErrSiteDisabled
 	}
-	if strings.TrimSpace(input.Honeypot) != "" {
-		return nil, fmt.Errorf("%w: invalid submission", ErrInvalidCommentInput)
-	}
 
-	now := time.Now().UTC()
-	if input.FormStartedAt > 0 {
-		startedAt := time.UnixMilli(input.FormStartedAt)
-		elapsed := now.Sub(startedAt)
-		if elapsed < 0 {
-			return nil, fmt.Errorf("%w: invalid form timestamp", ErrInvalidCommentInput)
-		}
-		if elapsed < s.comment.MinSubmitDuration {
-			return nil, ErrCommentTooFast
-		}
-		if elapsed > 24*time.Hour {
-			return nil, fmt.Errorf("%w: form expired", ErrInvalidCommentInput)
+	now := timeutil.Now()
+	isAdmin := actor != nil && actor.IsAdmin()
+	if !isAdmin {
+		if err := s.validateCommentSubmission(input, now); err != nil {
+			return nil, err
 		}
 	}
 
 	path, err := normalizePagePath(input.Path)
-	if err != nil {
-		return nil, err
-	}
-	name, err := normalizeAuthorName(input.AuthorName)
-	if err != nil {
-		return nil, err
-	}
-	email, err := normalizeAuthorEmail(input.AuthorEmail)
-	if err != nil {
-		return nil, err
-	}
-	website, err := normalizeAuthorWebsite(input.AuthorWebsite)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +153,7 @@ func (s *Service) CreatePublicComment(site *model.Site, input CreatePublicCommen
 	}
 
 	ipHash := security.HashIP(clientIP, s.comment.IPHashSalt)
-	if ipHash != "" {
+	if ipHash != "" && !isAdmin {
 		count, err := s.repository.CountCommentsByIP(site.ID, ipHash, now.Add(-s.comment.RateLimitWindow))
 		if err != nil {
 			return nil, fmt.Errorf("count comments by ip: %w", err)
@@ -185,18 +164,20 @@ func (s *Service) CreatePublicComment(site *model.Site, input CreatePublicCommen
 	}
 
 	contentHash := security.HashContent(content)
-	duplicate, err := s.repository.CommentExistsSince(
-		site.ID,
-		path,
-		ipHash,
-		contentHash,
-		now.Add(-s.comment.DuplicateWindow),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("check duplicate comment: %w", err)
-	}
-	if duplicate {
-		return nil, ErrDuplicateComment
+	if !isAdmin {
+		duplicate, err := s.repository.CommentExistsSince(
+			site.ID,
+			path,
+			ipHash,
+			contentHash,
+			now.Add(-s.comment.DuplicateWindow),
+		)
+		if err != nil {
+			return nil, fmt.Errorf("check duplicate comment: %w", err)
+		}
+		if duplicate {
+			return nil, ErrDuplicateComment
+		}
 	}
 
 	if input.ParentID != nil {
@@ -219,30 +200,123 @@ func (s *Service) CreatePublicComment(site *model.Site, input CreatePublicCommen
 		}
 	}
 
+	author, err := s.resolveCommentAuthor(actor, input)
+	if err != nil {
+		return nil, err
+	}
+
 	status := model.CommentStatusPending
 	if site.CommentModeration == model.CommentModerationApproved {
 		status = model.CommentStatusApproved
 	}
+	if isAdmin {
+		status = model.CommentStatusApproved
+	}
 
 	comment := &model.Comment{
-		SiteID:        site.ID,
-		Path:          path,
-		ParentID:      input.ParentID,
-		AuthorName:    name,
-		AuthorEmail:   email,
-		AuthorWebsite: website,
-		Content:       content,
-		ContentHash:   contentHash,
-		Status:        status,
-		IsAdmin:       false,
-		IPHash:        ipHash,
-		IPRegion:      s.ipRegion.Lookup(clientIP),
-		UserAgent:     normalizeUserAgent(userAgent),
+		SiteID:      site.ID,
+		Path:        path,
+		ParentID:    input.ParentID,
+		UserID:      author.ID,
+		Content:     content,
+		ContentHash: contentHash,
+		Status:      status,
+		IPHash:      ipHash,
+		IPRegion:    s.ipRegion.Lookup(clientIP),
+		UserAgent:   normalizeUserAgent(userAgent),
 	}
 	if err := s.repository.CreateComment(comment); err != nil {
 		return nil, fmt.Errorf("create comment: %w", err)
 	}
+	comment.User = author
 	return comment, nil
+}
+
+func (s *Service) validateCommentSubmission(input CreatePublicCommentInput, now time.Time) error {
+	if strings.TrimSpace(input.Honeypot) != "" {
+		return fmt.Errorf("%w: invalid submission", ErrInvalidCommentInput)
+	}
+	if input.FormStartedAt > 0 {
+		startedAt := time.UnixMilli(input.FormStartedAt)
+		elapsed := now.Sub(startedAt)
+		if elapsed < 0 {
+			return fmt.Errorf("%w: invalid form timestamp", ErrInvalidCommentInput)
+		}
+		if elapsed < s.comment.MinSubmitDuration {
+			return ErrCommentTooFast
+		}
+		if elapsed > 24*time.Hour {
+			return fmt.Errorf("%w: form expired", ErrInvalidCommentInput)
+		}
+	}
+	return nil
+}
+
+func (s *Service) resolveCommentAuthor(actor *model.User, input CreatePublicCommentInput) (*model.User, error) {
+	if actor != nil {
+		return actor, nil
+	}
+
+	name, err := normalizeAuthorName(input.AuthorName)
+	if err != nil {
+		return nil, err
+	}
+	email, err := normalizeAuthorEmail(input.AuthorEmail)
+	if err != nil {
+		return nil, err
+	}
+	website, err := normalizeAuthorWebsite(input.AuthorWebsite)
+	if err != nil {
+		return nil, err
+	}
+	return s.findOrCreateGuestUser(name, email, website)
+}
+
+func (s *Service) findOrCreateGuestUser(name, email, website string) (*model.User, error) {
+	normalizedEmail := strings.ToLower(strings.TrimSpace(email))
+	user, err := s.repository.FindUserByEmail(normalizedEmail)
+	if err == nil {
+		if user.Role != model.RoleGuest {
+			return nil, ErrCommentIdentityProtected
+		}
+		if user.Status != model.UserStatusActive {
+			return nil, ErrUserDisabled
+		}
+		if user.Nickname != name || user.Website != website {
+			if err := s.repository.UpdateGuestUserProfile(user.ID, name, website); err != nil {
+				return nil, fmt.Errorf("update guest user profile: %w", err)
+			}
+			user.Nickname = name
+			user.Website = website
+		}
+		return user, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, fmt.Errorf("find user by email: %w", err)
+	}
+
+	guest := &model.User{
+		Email:        normalizedEmail,
+		PasswordHash: model.UnusablePasswordHash,
+		Nickname:     name,
+		Website:      website,
+		Role:         model.RoleGuest,
+		Status:       model.UserStatusActive,
+	}
+	if err := s.repository.CreateUser(guest); err != nil {
+		existing, findErr := s.repository.FindUserByEmail(normalizedEmail)
+		if findErr != nil {
+			return nil, fmt.Errorf("create guest user: %w", err)
+		}
+		if existing.Role != model.RoleGuest {
+			return nil, ErrCommentIdentityProtected
+		}
+		if existing.Status != model.UserStatusActive {
+			return nil, ErrUserDisabled
+		}
+		return existing, nil
+	}
+	return guest, nil
 }
 
 func (s *Service) ListPublicComments(siteID uint, rawPath string, page, pageSize int, sortOrder string) (CommentPage, error) {
@@ -372,6 +446,9 @@ func (s *Service) ReplyComment(commentID uint, user *model.User, content, client
 	if user == nil {
 		return nil, ErrInvalidToken
 	}
+	if !user.IsAdmin() {
+		return nil, ErrAdminRequired
+	}
 
 	parent, err := s.repository.FindCommentByID(commentID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -393,27 +470,22 @@ func (s *Service) ReplyComment(commentID uint, user *model.User, content, client
 		return nil, ErrCommentDepthExceeded
 	}
 
-	nickname := strings.TrimSpace(user.Nickname)
-	if nickname == "" {
-		nickname = "Admin"
-	}
 	reply := &model.Comment{
-		SiteID:        parent.SiteID,
-		Path:          parent.Path,
-		ParentID:      &commentID,
-		AuthorName:    nickname,
-		AuthorEmail:   user.Email,
-		AuthorWebsite: "",
-		Content:       normalizedContent,
-		ContentHash:   security.HashContent(normalizedContent),
-		Status:        model.CommentStatusApproved,
-		IsAdmin:       true,
-		IPRegion:      s.ipRegion.Lookup(clientIP),
-		UserAgent:     normalizeUserAgent(userAgent),
+		SiteID:      parent.SiteID,
+		Path:        parent.Path,
+		ParentID:    &commentID,
+		UserID:      user.ID,
+		Content:     normalizedContent,
+		ContentHash: security.HashContent(normalizedContent),
+		Status:      model.CommentStatusApproved,
+		IPHash:      security.HashIP(clientIP, s.comment.IPHashSalt),
+		IPRegion:    s.ipRegion.Lookup(clientIP),
+		UserAgent:   normalizeUserAgent(userAgent),
 	}
 	if err := s.repository.CreateComment(reply); err != nil {
 		return nil, fmt.Errorf("create admin reply: %w", err)
 	}
+	reply.User = user
 	return reply, nil
 }
 
@@ -518,7 +590,7 @@ func normalizeAuthorName(raw string) (string, error) {
 func normalizeAuthorEmail(raw string) (string, error) {
 	email := strings.TrimSpace(raw)
 	if email == "" {
-		return "", nil
+		return "", fmt.Errorf("%w: author email is required", ErrInvalidCommentInput)
 	}
 	if len(email) > 255 {
 		return "", fmt.Errorf("%w: author email is too long", ErrInvalidCommentInput)

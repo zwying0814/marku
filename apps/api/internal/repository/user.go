@@ -30,6 +30,22 @@ func (s *Store) CreateUser(user *model.User) error {
 	return s.db.Create(user).Error
 }
 
+func (s *Store) UpdateGuestUserProfile(id uint, nickname, website string) error {
+	result := s.db.Model(&model.User{}).
+		Where("id = ? AND role = ?", id, model.RoleGuest).
+		Updates(map[string]any{
+			"nickname": nickname,
+			"website":  website,
+		})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
 func (s *Store) CountUsers() (int64, error) {
 	var count int64
 	if err := s.db.Model(&model.User{}).Count(&count).Error; err != nil {

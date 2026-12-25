@@ -22,6 +22,8 @@ func writeServiceError(c *gin.Context, err error) {
 		response.Abort(c, response.New(http.StatusServiceUnavailable, response.CodeUnavailable, service.ErrAuthNotConfigured.Error()))
 	case errors.Is(err, service.ErrUserDisabled):
 		response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, service.ErrUserDisabled.Error()))
+	case errors.Is(err, service.ErrAdminRequired), errors.Is(err, service.ErrCommentIdentityProtected):
+		response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, err.Error()))
 	case errors.Is(err, service.ErrSiteDisabled):
 		response.Abort(c, response.New(http.StatusForbidden, response.CodeForbidden, service.ErrSiteDisabled.Error()))
 	case errors.Is(err, service.ErrInvalidCurrentPassword):

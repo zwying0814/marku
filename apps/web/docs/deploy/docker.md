@@ -99,7 +99,7 @@ runtime
 
 ```dotenv
 MARKU_DB_DRIVER=postgres
-MARKU_DB_DSN=host=postgres user=marku password=change-me dbname=marku port=5432 sslmode=disable
+MARKU_DB_DSN=host=postgres user=marku password=change-me dbname=marku port=5432 sslmode=disable TimeZone=Asia/Shanghai
 MARKU_POSTGRES_DB=marku
 MARKU_POSTGRES_USER=marku
 MARKU_POSTGRES_PASSWORD=change-me

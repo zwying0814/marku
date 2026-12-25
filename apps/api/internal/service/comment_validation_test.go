@@ -13,6 +13,9 @@ func TestCommentValidationHelpers(t *testing.T) {
 	if got, err := normalizeAuthorEmail("alice@example.com"); err != nil || got != "alice@example.com" {
 		t.Fatalf("email = %q err=%v", got, err)
 	}
+	if _, err := normalizeAuthorEmail(""); err == nil {
+		t.Fatal("empty email should fail")
+	}
 	if _, err := normalizeAuthorEmail("not-an-email"); err == nil {
 		t.Fatal("invalid email should fail")
 	}

@@ -55,14 +55,14 @@ MARKU_DB_DSN=/data/marku.db
 
 ```dotenv
 MARKU_DB_DRIVER=postgres
-MARKU_DB_DSN=host=postgres user=marku password=change-me dbname=marku port=5432 sslmode=disable
+MARKU_DB_DSN=host=postgres user=marku password=change-me dbname=marku port=5432 sslmode=disable TimeZone=Asia/Shanghai
 ```
 
 ### MySQL
 
 ```dotenv
 MARKU_DB_DRIVER=mysql
-MARKU_DB_DSN=marku:change-me@tcp(mysql:3306)/marku?charset=utf8mb4&parseTime=True&loc=UTC
+MARKU_DB_DSN=marku:change-me@tcp(mysql:3306)/marku?charset=utf8mb4&parseTime=True&loc=Asia%2FShanghai
 ```
 
 Compose 默认设置 `MARKU_DB_AUTO_MIGRATE=true`。如果生产环境关闭自动迁移，
@@ -142,21 +142,21 @@ MARKU_COMMENT_DUPLICATE_WINDOW=10m
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `MARKU_IP_REGION_ENABLED` | `false` | 是否在创建评论时解析并保存 IP 属地 |
-| `MARKU_IP_REGION_DB_PATH` | `./data/ip2region.xdb` | 离线 IP 库路径 |
+| `MARKU_IP_REGION_DB_PATH` | `./data/qqwry.ipdb` | 离线 IP 库路径 |
 | `MARKU_IP_REGION_PRECISION` | `province` | `country` / `province` / `city` |
 
-该能力参考 Artalk，使用本地离线库，不请求第三方 IP 接口。支持 ip2region
-`.xdb` 与标准版 qqwry `.ipdb`。例如下载 ip2region v4 数据库：
+该能力参考 Artalk，使用本地离线库，不请求第三方 IP 接口。推荐标准版 qqwry
+`.ipdb`（一个文件同时支持 IPv4 与 IPv6），也支持 ip2region `.xdb`。下载标准版：
 
 ```bash
 mkdir -p data
-curl -L -o data/ip2region.xdb \
-  https://github.com/lionsoul2014/ip2region/raw/master/data/ip2region_v4.xdb
+curl -L -o data/qqwry.ipdb \
+  https://cdn.jsdelivr.net/npm/qqwry.ipdb/qqwry.ipdb
 ```
 
 ```dotenv
 MARKU_IP_REGION_ENABLED=true
-MARKU_IP_REGION_DB_PATH=./data/ip2region.xdb
+MARKU_IP_REGION_DB_PATH=./data/qqwry.ipdb
 MARKU_IP_REGION_PRECISION=province
 MARKU_HTTP_TRUSTED_PROXIES=127.0.0.1
 ```
@@ -165,7 +165,7 @@ MARKU_HTTP_TRUSTED_PROXIES=127.0.0.1
 - 修改 `MARKU_IP_REGION_PRECISION` 只影响之后创建的评论，历史评论不会回填。
 - 数据库缺失或损坏时只记录警告并禁用功能，不会阻止评论提交。
 - 反向代理部署需要将代理地址填入 `MARKU_HTTP_TRUSTED_PROXIES`，否则解析到的是代理 IP。
-- Docker Compose 默认在容器内读取 `/data/ip2region.xdb`；启用时把数据库放入
+- Docker Compose 默认在容器内读取 `/data/qqwry.ipdb`；启用时把数据库放入
   `marku-data` 数据卷，或通过 `MARKU_IP_REGION_DB_PATH` 指向容器内其他路径。
 
 评论会记录提交请求的原始 User-Agent，管理员回复也会记录实际回复请求的 UA。

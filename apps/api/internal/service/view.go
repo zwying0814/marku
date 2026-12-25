@@ -4,11 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"gorm.io/gorm"
 
 	"marku/api/internal/model"
+	"marku/api/internal/timeutil"
 )
 
 var botUserAgentMarkers = []string{
@@ -68,7 +68,7 @@ func (s *Service) RecordPageView(site *model.Site, rawPath, visitorID, userAgent
 		return RecordViewResult{}, err
 	}
 
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	if s.view.FilterBots && isBotUserAgent(userAgent) {
 		stat, err := s.repository.FindPageStat(site.ID, path)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -160,7 +160,7 @@ func (s *Service) GetSiteViewStats(siteID uint, days, topLimit int) (*SiteViewSt
 		})
 	}
 
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	since := now.AddDate(0, 0, -(days - 1))
 	rows, err := s.repository.ListDailyViewTrend(siteID, since.Format("2006-01-02"))
 	if err != nil {

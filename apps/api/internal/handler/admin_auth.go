@@ -17,6 +17,9 @@ type userResponse struct {
 	Email       string     `json:"email"`
 	AvatarURL   string     `json:"avatarUrl"`
 	Nickname    string     `json:"nickname"`
+	Website     string     `json:"website"`
+	BadgeName   string     `json:"badgeName"`
+	BadgeColor  string     `json:"badgeColor"`
 	Role        string     `json:"role"`
 	Status      string     `json:"status"`
 	LastLoginAt *time.Time `json:"lastLoginAt"`
@@ -128,11 +131,15 @@ func AdminUpdateProfile(services *service.Service) gin.HandlerFunc {
 }
 
 func newUserResponse(user *model.User, avatarURL string) userResponse {
+	badgeName, badgeColor := user.Badge()
 	return userResponse{
 		ID:          user.ID,
 		Email:       user.Email,
 		AvatarURL:   avatarURL,
 		Nickname:    user.Nickname,
+		Website:     user.Website,
+		BadgeName:   badgeName,
+		BadgeColor:  badgeColor,
 		Role:        user.Role,
 		Status:      user.Status,
 		LastLoginAt: user.LastLoginAt,

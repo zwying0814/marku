@@ -966,6 +966,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in as a registered user or admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoginRequest"];
+                };
+            };
+            responses: {
+                /** @description Login success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnvelopeBase"] & {
+                            data?: components["schemas"]["PublicLoginResponse"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current signed-in user */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnvelopeBase"] & {
+                            data?: components["schemas"]["PublicUser"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/comments": {
         parameters: {
             query?: never;
@@ -1417,6 +1503,12 @@ export interface components {
              */
             avatarUrl?: string;
             nickname?: string;
+            /** @description 用户个人网站。 */
+            website?: string;
+            /** @description 用户徽章名称；管理员未配置时默认「管理员」。 */
+            badgeName?: string;
+            /** @description 用户徽章颜色，十六进制色值。 */
+            badgeColor?: string;
             /**
              * @description 用户角色：普通用户 `user`、管理员 `admin`、游客 `guest`。
              * @enum {string}
@@ -1514,6 +1606,11 @@ export interface components {
             path?: string;
             /** Format: uint64 */
             parentId?: number | null;
+            /**
+             * Format: uint64
+             * @description 评论作者关联的用户 ID；老数据在无邮箱时可能为空。
+             */
+            userId?: number | null;
             authorName?: string;
             authorEmail?: string;
             /**
@@ -1522,10 +1619,20 @@ export interface components {
              */
             avatarUrl?: string;
             authorWebsite?: string;
+            /**
+             * @description 评论作者角色，来自关联用户；未关联用户时为空字符串。
+             * @enum {string}
+             */
+            authorRole?: "admin" | "user" | "guest" | "";
+            badgeName?: string;
+            badgeColor?: string;
             content?: string;
             /** @enum {string} */
             status?: "pending" | "approved" | "rejected" | "spam";
+            /** @description 由评论关联用户的角色推导，不是评论行上的独立字段。 */
             isAdmin?: boolean;
+            /** @description 已登录用户或管理员为 true，匿名游客为 false。 */
+            isVerified?: boolean;
             ipHash?: string;
             /** @description 评论提交时按客户端 IP 解析并保存的属地；需启用 IP 属地功能。 */
             ipRegion?: string;
@@ -1541,6 +1648,11 @@ export interface components {
             id?: number;
             /** Format: uint64 */
             parentId?: number | null;
+            /**
+             * Format: uint64
+             * @description 评论作者关联的用户 ID。
+             */
+            userId?: number | null;
             authorName?: string;
             /**
              * Format: uri
@@ -1548,8 +1660,18 @@ export interface components {
              */
             avatarUrl?: string;
             authorWebsite?: string;
+            /**
+             * @description 评论作者角色，来自关联用户。
+             * @enum {string}
+             */
+            authorRole?: "admin" | "user" | "guest" | "";
+            badgeName?: string;
+            badgeColor?: string;
             content?: string;
+            /** @description 由评论关联用户的角色推导。 */
             isAdmin?: boolean;
+            /** @description 已登录用户或管理员为 true，匿名游客为 false。 */
+            isVerified?: boolean;
             /** @description 评论 IP 属地；未启用或无法解析时省略。 */
             ipRegion?: string;
             /** @description 评论的原始 User-Agent；未记录时省略。 */
@@ -1577,8 +1699,12 @@ export interface components {
             path: string;
             /** Format: uint64 */
             parentId?: number | null;
-            authorName: string;
-            /** Format: email */
+            /** @description 匿名评论必填；携带 Authorization 登录态时忽略并优先使用用户资料。 */
+            authorName?: string;
+            /**
+             * Format: email
+             * @description 匿名评论必填；携带 Authorization 登录态时忽略。
+             */
             authorEmail?: string;
             /** Format: uri */
             authorWebsite?: string;
@@ -1773,6 +1899,27 @@ export interface components {
         CountResult: {
             /** Format: int64 */
             count?: number;
+        };
+        PublicUser: {
+            /** Format: uint64 */
+            id?: number;
+            email?: string;
+            nickname?: string;
+            /** Format: uri */
+            avatarUrl?: string;
+            website?: string;
+            /** @enum {string} */
+            role?: "admin" | "user" | "guest";
+            badgeName?: string;
+            badgeColor?: string;
+            isAdmin?: boolean;
+            isVerified?: boolean;
+        };
+        PublicLoginResponse: {
+            token?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            user?: components["schemas"]["PublicUser"];
         };
     };
     responses: {

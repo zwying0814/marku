@@ -19,7 +19,7 @@ const (
 
 	defaultAvatarMirror = "https://www.gravatar.com/avatar/"
 	defaultAvatarParams = "sha256=1&d=mp&s=240"
-	defaultIPRegionDB   = "./data/ip2region.xdb"
+	defaultIPRegionDB   = "./data/qqwry.ipdb"
 
 	IPRegionPrecisionCountry  = "country"
 	IPRegionPrecisionProvince = "province"

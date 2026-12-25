@@ -17,6 +17,7 @@ import (
 	"github.com/lionsoul2014/ip2region/binding/golang/xdb"
 
 	"marku/api/internal/config"
+	"marku/api/internal/timeutil"
 )
 
 type submittedComment struct {
@@ -27,12 +28,17 @@ type submittedComment struct {
 type publicCommentDTO struct {
 	ID            uint               `json:"id"`
 	ParentID      *uint              `json:"parentId"`
+	UserID        *uint              `json:"userId"`
 	AuthorName    string             `json:"authorName"`
 	AvatarURL     string             `json:"avatarUrl"`
 	AuthorEmail   string             `json:"authorEmail"`
 	AuthorWebsite string             `json:"authorWebsite"`
+	AuthorRole    string             `json:"authorRole"`
+	BadgeName     string             `json:"badgeName"`
+	BadgeColor    string             `json:"badgeColor"`
 	Content       string             `json:"content"`
 	IsAdmin       bool               `json:"isAdmin"`
+	IsVerified    bool               `json:"isVerified"`
 	IPRegion      string             `json:"ipRegion"`
 	UA            string             `json:"ua"`
 	Replies       []publicCommentDTO `json:"replies"`
@@ -43,12 +49,17 @@ type adminCommentDTO struct {
 	SiteID      uint   `json:"siteId"`
 	Path        string `json:"path"`
 	ParentID    *uint  `json:"parentId"`
+	UserID      *uint  `json:"userId"`
 	AuthorName  string `json:"authorName"`
 	AuthorEmail string `json:"authorEmail"`
 	AvatarURL   string `json:"avatarUrl"`
+	AuthorRole  string `json:"authorRole"`
+	BadgeName   string `json:"badgeName"`
+	BadgeColor  string `json:"badgeColor"`
 	Content     string `json:"content"`
 	Status      string `json:"status"`
 	IsAdmin     bool   `json:"isAdmin"`
+	IsVerified  bool   `json:"isVerified"`
 	IPHash      string `json:"ipHash"`
 	IPRegion    string `json:"ipRegion"`
 	UserAgent   string `json:"userAgent"`
@@ -381,7 +392,7 @@ func TestAdminCommentDateFilterAndStats(t *testing.T) {
 	app := newAdminTestApp(t)
 	token := login(t, app, testAdminEmail, testAdminPassword)
 	siteID, key := createSite(t, app, token, "Site A", "site-a", nil)
-	date := time.Now().UTC().Format("2006-01-02")
+	date := timeutil.Date(time.Now())
 
 	_, first, body := submitComment(t, app, key, commentPayload("/stats", "first"))
 	if first.ID == 0 {

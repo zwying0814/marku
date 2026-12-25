@@ -77,6 +77,29 @@ await marku.likes.toggle('/posts/hello')
 await marku.likes.set('/posts/hello', true)
 ```
 
+### 登录与管理员评论
+
+需要在前台以管理员或已注册用户身份评论时，先登录再把 `token` 传给请求：
+
+```ts
+const { token } = await marku.auth.login({
+  email: 'owner@example.com',
+  password: 'your-password',
+})
+
+const me = await marku.auth.me({ token })
+await marku.comments.create(
+  {
+    path: '/posts/hello',
+    content: '管理员回复。',
+  },
+  { token },
+)
+```
+
+匿名评论仍可提交 `authorName`、`authorEmail`、`authorWebsite`；登录态下这些字段会被忽略，
+作者信息取自账号资料。
+
 ### 绑定路径
 
 文章页反复传 `path` 很啰嗦，用 `forPath()`：

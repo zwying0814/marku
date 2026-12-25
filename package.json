@@ -16,6 +16,7 @@
     "dev:web": "pnpm --filter @marku/web dev",
     "migrate": "pnpm --filter @marku/api migrate",
     "seed": "pnpm --filter @marku/api seed",
+    "seed:test": "pnpm --filter @marku/api seed:test",
     "build": "pnpm -r --if-present build",
     "build:binary": "node scripts/build-embedded.mjs",
     "publish:client": "pnpm --filter marku publish",

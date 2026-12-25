@@ -11,11 +11,12 @@ import (
 	gormlogger "gorm.io/gorm/logger"
 
 	"marku/api/internal/model"
+	"marku/api/internal/timeutil"
 )
 
 func TestRecordPageViewConcurrency(t *testing.T) {
 	store := newViewTestStore(t)
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	date := now.Format("2006-01-02")
 
 	const requests = 100
@@ -49,7 +50,7 @@ func TestRecordPageViewConcurrency(t *testing.T) {
 
 func TestRecordPageViewUniqueDedupe(t *testing.T) {
 	store := newViewTestStore(t)
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	date := now.Format("2006-01-02")
 
 	const requests = 20
@@ -87,7 +88,7 @@ func newViewTestStore(t *testing.T) *Store {
 	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "views.db")), &gorm.Config{
 		Logger: gormlogger.Default.LogMode(gormlogger.Silent),
 		NowFunc: func() time.Time {
-			return time.Now().UTC()
+			return timeutil.Now()
 		},
 	})
 	if err != nil {

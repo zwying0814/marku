@@ -10,6 +10,7 @@ import (
 
 	"marku/api/internal/model"
 	"marku/api/internal/security"
+	"marku/api/internal/timeutil"
 )
 
 const (
@@ -74,7 +75,7 @@ func (s *Service) Login(email, password string) (*model.User, string, time.Time,
 		return nil, "", time.Time{}, fmt.Errorf("issue token: %w", err)
 	}
 
-	now := time.Now().UTC()
+	now := timeutil.Now()
 	if err := s.repository.TouchUserLogin(user.ID, now); err == nil {
 		user.LastLoginAt = &now
 	}

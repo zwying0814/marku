@@ -114,6 +114,8 @@ func New(cfg config.Config, db *gorm.DB, services *service.Service, options ...O
 	public := api.Group("/public")
 	public.Use(middleware.SiteKey(services), middleware.SiteOrigin())
 	public.GET("/site", handler.PublicSite())
+	public.POST("/auth/login", handler.PublicLogin(services))
+	public.GET("/auth/me", handler.PublicMe(services))
 	public.GET("/comments", handler.ListPublicComments(services))
 	public.POST("/comments", handler.CreatePublicComment(services))
 	public.GET("/comments/count", handler.PublicCommentCount(services))

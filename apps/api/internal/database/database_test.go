@@ -43,6 +43,11 @@ func TestOpenAndMigrateSQLite(t *testing.T) {
 	if !db.Migrator().HasTable(&migrationTestModel{}) {
 		t.Fatal("expected migration test table to exist")
 	}
+
+	now := db.Config.NowFunc()
+	if _, offset := now.Zone(); offset != 8*60*60 {
+		t.Fatalf("database time offset = %d, want %d", offset, 8*60*60)
+	}
 }
 
 func TestOpenRejectsUnsupportedDriver(t *testing.T) {

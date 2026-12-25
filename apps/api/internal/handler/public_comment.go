@@ -15,7 +15,7 @@ import (
 type createCommentRequest struct {
 	Path          string `json:"path" binding:"required"`
 	ParentID      *uint  `json:"parentId"`
-	AuthorName    string `json:"authorName" binding:"required"`
+	AuthorName    string `json:"authorName"`
 	AuthorEmail   string `json:"authorEmail"`
 	AuthorWebsite string `json:"authorWebsite"`
 	Content       string `json:"content" binding:"required"`
@@ -38,11 +38,16 @@ type publicCommentCountQuery struct {
 type publicCommentResponse struct {
 	ID            uint                    `json:"id"`
 	ParentID      *uint                   `json:"parentId"`
+	UserID        *uint                   `json:"userId,omitempty"`
 	AuthorName    string                  `json:"authorName"`
 	AvatarURL     string                  `json:"avatarUrl"`
 	AuthorWebsite string                  `json:"authorWebsite"`
+	AuthorRole    string                  `json:"authorRole"`
+	BadgeName     string                  `json:"badgeName,omitempty"`
+	BadgeColor    string                  `json:"badgeColor,omitempty"`
 	Content       string                  `json:"content"`
 	IsAdmin       bool                    `json:"isAdmin"`
+	IsVerified    bool                    `json:"isVerified"`
 	IPRegion      string                  `json:"ipRegion,omitempty"`
 	UA            string                  `json:"ua,omitempty"`
 	CreatedAt     time.Time               `json:"createdAt"`
@@ -68,7 +73,13 @@ func CreatePublicComment(services *service.Service) gin.HandlerFunc {
 			userAgent = c.Request.UserAgent()
 		}
 
-		comment, err := services.CreatePublicComment(site, service.CreatePublicCommentInput{
+		actor, err := optionalBearerUser(c, services)
+		if err != nil {
+			writeServiceError(c, err)
+			return
+		}
+
+		comment, err := services.CreatePublicComment(site, actor, service.CreatePublicCommentInput{
 			Path:          request.Path,
 			ParentID:      request.ParentID,
 			AuthorName:    request.AuthorName,
@@ -149,14 +160,20 @@ func PublicCommentCount(services *service.Service) gin.HandlerFunc {
 }
 
 func newPublicCommentResponse(node service.CommentNode, avatarURL func(string) string) publicCommentResponse {
+	author := resolveCommentAuthor(&node.Comment)
 	result := publicCommentResponse{
 		ID:            node.Comment.ID,
 		ParentID:      node.Comment.ParentID,
-		AuthorName:    node.Comment.AuthorName,
-		AvatarURL:     avatarURL(node.Comment.AuthorEmail),
-		AuthorWebsite: node.Comment.AuthorWebsite,
+		UserID:        commentUserID(&node.Comment),
+		AuthorName:    author.Name,
+		AvatarURL:     avatarURL(author.Email),
+		AuthorWebsite: author.Website,
+		AuthorRole:    author.Role,
+		BadgeName:     author.BadgeName,
+		BadgeColor:    author.BadgeColor,
 		Content:       node.Comment.Content,
-		IsAdmin:       node.Comment.IsAdmin,
+		IsAdmin:       author.IsAdmin,
+		IsVerified:    author.IsVerified,
 		IPRegion:      node.Comment.IPRegion,
 		UA:            node.Comment.UserAgent,
 		CreatedAt:     node.Comment.CreatedAt,

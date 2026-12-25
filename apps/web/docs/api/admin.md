@@ -313,7 +313,7 @@ GET /api/v1/admin/sites/:id/comments
 | `status` | `pending` / `approved` / `rejected` / `spam` |
 | `path` | 精确页面路径 |
 | `q` | 作者名、邮箱或内容模糊搜索 |
-| `from` | 起始日期，`YYYY-MM-DD`，按 UTC 日边界 |
+| `from` | 起始日期，`YYYY-MM-DD`，按东八区（UTC+8）日边界 |
 | `to` | 结束日期，`YYYY-MM-DD`，包含当天 |
 | `page` | 默认 1 |
 | `pageSize` | 默认 20，最大 100 |
@@ -327,13 +327,16 @@ GET /api/v1/admin/sites/:id/comments
   "siteId": 1,
   "path": "/posts/hello",
   "parentId": null,
+  "userId": 8,
   "authorName": "Alice",
   "authorEmail": "alice@example.com",
   "avatarUrl": "https://www.gravatar.com/avatar/...?sha256=1&d=mp&s=240",
   "authorWebsite": "https://alice.example.com",
+  "authorRole": "guest",
   "content": "谢谢分享。",
   "status": "pending",
   "isAdmin": false,
+  "isVerified": false,
   "ipHash": "9f2f...",
   "ipRegion": "福建",
   "userAgent": "Mozilla/5.0 ...",
@@ -380,7 +383,9 @@ POST /api/v1/admin/comments/:id/reply
 }
 ```
 
-返回 `201`，新回复为 `isAdmin=true` 且已通过。
+返回 `201`。新回复的 `user_id` 关联当前管理员账号，因此 `authorRole=admin`、
+`isAdmin=true`、`isVerified=true`，并带有管理员徽章（默认「管理员」`#0083FF`）；
+回复状态为 `approved`。
 
 ### 批量操作
 

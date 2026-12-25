@@ -134,6 +134,70 @@ describe('MarkuClient', () => {
     )
   })
 
+  it('signs in and sends the bearer token with authenticated comments', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          token: 'jwt-token',
+          expiresAt: '2026-12-26T00:00:00Z',
+          user: { id: 1, role: 'admin', isAdmin: true, badgeName: '管理员' },
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ id: 9, status: 'approved' }))
+    const client = createClient(fetchImpl)
+
+    const login = await client.auth.login({
+      email: 'admin@example.com',
+      password: 'secret',
+    })
+    expect(login.user?.isAdmin).toBe(true)
+
+    const result = await client.comments.create(
+      { path: 'posts/hello/', content: '管理员评论' },
+      { token: login.token },
+    )
+    expect(result).toEqual({ id: 9, status: 'approved' })
+
+    const [loginUrl, loginInit] = fetchImpl.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ]
+    expect(new URL(loginUrl).pathname).toBe('/api/v1/public/auth/login')
+    expect(loginInit.method).toBe('POST')
+
+    const [, commentInit] = fetchImpl.mock.calls[1] as unknown as [
+      string,
+      RequestInit,
+    ]
+    expect((commentInit.headers as Record<string, string>).Authorization).toBe(
+      'Bearer jwt-token',
+    )
+    expect(JSON.parse(String(commentInit.body))).toEqual({
+      path: '/posts/hello',
+      content: '管理员评论',
+    })
+  })
+
+  it('loads the signed-in user profile with a token', async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({ id: 2, role: 'user', nickname: 'Reader' }),
+    )
+    const client = createClient(fetchImpl)
+
+    const user = await client.auth.me({ token: 'reader-token' })
+
+    expect(user).toEqual({ id: 2, role: 'user', nickname: 'Reader' })
+    const [requestUrl, init] = fetchImpl.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ]
+    expect(new URL(requestUrl).pathname).toBe('/api/v1/public/auth/me')
+    expect((init.headers as Record<string, string>).Authorization).toBe(
+      'Bearer reader-token',
+    )
+  })
+
   it('maps API errors with status, code and retry-after', async () => {
     const fetchImpl = vi.fn(async () => ({
       ok: false,

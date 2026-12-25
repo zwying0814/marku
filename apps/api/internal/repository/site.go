@@ -1,11 +1,10 @@
 package repository
 
 import (
-	"time"
-
 	"gorm.io/gorm"
 
 	"marku/api/internal/model"
+	"marku/api/internal/timeutil"
 )
 
 func (s *Store) FindSiteByID(id uint) (*model.Site, error) {
@@ -48,7 +47,7 @@ func (s *Store) UpdateSite(id uint, updates map[string]any) error {
 	if len(updates) == 0 {
 		return nil
 	}
-	updates["updated_at"] = time.Now().UTC()
+	updates["updated_at"] = timeutil.Now()
 
 	result := s.db.Model(&model.Site{}).Where("id = ?", id).Updates(updates)
 	if result.Error != nil {

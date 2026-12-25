@@ -20,6 +20,7 @@ import (
 	"marku/api/internal/repository"
 	"marku/api/internal/response"
 	"marku/api/internal/service"
+	"marku/api/internal/timeutil"
 )
 
 func TestHealthAndRequestID(t *testing.T) {
@@ -189,7 +190,7 @@ func newTestApp(t *testing.T, mutate func(*config.Config)) (*gin.Engine, *gorm.D
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{
 		Logger: gormlogger.Default.LogMode(gormlogger.Silent),
 		NowFunc: func() time.Time {
-			return time.Now().UTC()
+			return timeutil.Now()
 		},
 	})
 	if err != nil {

@@ -1,10 +1,10 @@
 ---
-title: v0.3 发布检查
+title: v0.4 发布检查
 description: 发布前验证、部署步骤与回滚预案。
 outline: [2, 3]
 ---
 
-# v0.3 发布检查
+# v0.4 发布检查
 
 ## 发布前
 
@@ -95,7 +95,7 @@ curl -f https://marku.example.com/swagger
 
 ## 版本
 
-当前版本：`0.3.2`
+当前版本：`0.4.0`
 
 发布后更新：
 

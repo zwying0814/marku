@@ -16,7 +16,7 @@ bash install.sh
 - 配置目录：`/opt/marku`（`.env` 与 `install.conf`）
 - 数据卷：`marku-data`
 - 端口：`36580`
-- 镜像：`ghcr.io/zwying0814/marku:0.3.2`
+- 镜像：`ghcr.io/zwying0814/marku:0.4.0`
 - 首次安装自动生成 JWT 密钥与 IP 盐
 - 默认管理员：`marku@admin.com` / `123456`，登录后请立即修改
 
@@ -40,7 +40,7 @@ bash install.sh uninstall --purge
 MARKU_BIND=127.0.0.1 bash install.sh
 
 # 安装指定版本
-MARKU_IMAGE=ghcr.io/zwying0814/marku:0.3.2 bash install.sh upgrade
+MARKU_IMAGE=ghcr.io/zwying0814/marku:0.4.0 bash install.sh upgrade
 
 # 更换端口与数据卷
 MARKU_PORT=36581 MARKU_VOLUME=marku-prod-data bash install.sh

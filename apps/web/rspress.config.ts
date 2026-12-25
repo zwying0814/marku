@@ -89,7 +89,7 @@ export default defineConfig({
     },
     footer: {
       message:
-        'Marku · Headless dynamic content for static blogs · v0.3.2',
+        'Marku · Headless dynamic content for static blogs · v0.4.0',
     },
   },
 })

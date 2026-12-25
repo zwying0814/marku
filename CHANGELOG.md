@@ -4,13 +4,28 @@
 
 ## [Unreleased]
 
+### Planned
+
+- Next.js 接入示例
+- 评论提交幂等键
+
+## [0.4.0] - 2026-12-25
+
 ### Added
 
 - `Publish NPM` 工作流：推送 `v*` tag 时通过 npm Trusted Publishing（OIDC）
   发布尚未存在于 npm 的包版本，与镜像构建使用同一个 commit。
+- 公共认证接口 `POST /api/v1/public/auth/login` 与
+  `GET /api/v1/public/auth/me`，评论提交支持可选 `Authorization: Bearer`；
+  登录用户评论使用其账号资料，管理员评论自动通过审核并跳过反垃圾检查。
+- 评论响应新增 `userId`、`authorRole`、`badgeName`、`badgeColor`、`isVerified`；
+  `users` 新增 `website`、`badgeName`、`badgeColor`，默认管理员徽章为「管理员」。
+- 新增 `pnpm seed:test` 测试数据脚本，幂等写入测试用户、站点、评论、浏览量
+  与点赞数据。
 - 新增公共批量接口 `POST /api/v1/public/views/batch` 与
   `POST /api/v1/public/stats/batch`，单次最多支持 100 条路径。
-- `marku` 客户端新增 `statsBatch()` 与 `views.batch()` 批量方法。
+- `marku` 客户端新增 `statsBatch()`、`views.batch()` 批量方法，以及
+  `auth.login()`、`auth.me()`、`token` 请求选项与用户/评论身份类型。
 - API 开发模式改用 Air 热更新，`pnpm dev:api` 监听 Go 源码与 `.env` 变化后
   自动重新编译并重启。
 - 管理端用户、公共评论与管理评论接口新增 `avatarUrl`，参考 Artalk 使用邮箱哈希
@@ -30,6 +45,12 @@
 ### Changed
 
 - 破坏性变更：`admins` 表与 Admin 模型迁移为 `users` 表与 User 模型，不做旧表兼容。
+- 破坏性变更：评论作者改为通过 `user_id` 关联 `users` 表，不再保存作者快照字段
+  与 `is_admin`；匿名评论必须填写作者名与邮箱，使用已注册账号邮箱评论返回 `403`，
+  需通过公共登录接口获取 JWT。旧库表结构不兼容，升级需重建数据库。
+- 破坏性变更：时间统一按东八区（UTC+8）写入，按日统计与 `from`/`to` 日期筛选使用
+  东八区边界；旧 UTC 数据不自动转换，MySQL DSN 需 `loc=Asia%2FShanghai`，
+  PostgreSQL 建议 `TimeZone=Asia/Shanghai`。
 - `users` 新增 `role` 字段（`admin` / `user` / `guest`），管理端接口仅允许
   `admin` 角色访问，为多用户支持做准备。
 - 调整首次初始化的默认管理员账号与密码；默认管理员角色为 `admin`。
@@ -38,16 +59,13 @@
 - 各 `.env.example` 为全部环境变量补充用途、默认值与取值范围注释。
 - 单二进制、Docker 镜像与 CI 仅构建和内置 Admin 静态资源。
 - `@marku/client` 包名改为 `marku`。
+- IP 属地默认数据库路径由 `./data/ip2region.xdb` 调整为 `./data/qqwry.ipdb`，
+  仍同时支持 ip2region `.xdb` 与标准版 `.ipdb`。
 - Admin 构建与测试工具迁移至 Rsbuild 与 Rstest，API 地址环境变量改为 `PUBLIC_API_BASE_URL`。
 - Admin 路由由 `react-router-dom` 迁移至 `wouter`。
 - Admin 使用 `cn` 包替代 `clsx` 与 `tailwind-merge`。
 - Admin 使用 `react-hot-toast` 替代 Sonner 提供操作结果反馈。
-
-### Planned
-
-- Next.js 接入示例
-- 评论提交幂等键
-- npm 自动化发布工作流
+- Admin 迁移至 Semi Design，评论列表与详情展示用户徽章。
 
 ## [0.3.2] - 2026-11-26
 

@@ -4,7 +4,7 @@ set -euo pipefail
 MARKU_DIR="${MARKU_DIR:-/opt/marku}"
 CONF_FILE="${MARKU_DIR}/install.conf"
 ENV_FILE="${MARKU_DIR}/.env"
-DEFAULT_IMAGE="ghcr.io/zwying0814/marku:0.3.2"
+DEFAULT_IMAGE="ghcr.io/zwying0814/marku:0.4.0"
 COMMAND="${1:-install}"
 PURGE="${2:-}"
 
@@ -243,7 +243,7 @@ usage() {
 示例:
   bash install.sh
   MARKU_PORT=36581 bash install.sh install
-  MARKU_IMAGE=ghcr.io/zwying0814/marku:0.3.2 bash install.sh upgrade
+  MARKU_IMAGE=ghcr.io/zwying0814/marku:0.4.0 bash install.sh upgrade
   bash install.sh backup
 EOF
 }

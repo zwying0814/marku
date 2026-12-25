@@ -101,4 +101,5 @@ curl -f https://marku.example.com/swagger
 
 - `CHANGELOG.md`
 - Git tag
+- GitHub Release（`Release` 工作流自动创建，也可用 `gh release create` 补建）
 - 部署版本记录

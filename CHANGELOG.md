@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- `Release` 工作流：推送 `v*` tag 时按 `CHANGELOG.md` 对应版本自动创建 GitHub Release 并设为 Latest。
+
+### Changed
+
+- GHCR 镜像不再推送 `major.minor` 滚动 tag（如 `0.4`），仅保留精确版本与 `latest`（手动触发时为 `edge`）。
+
 ### Planned
 
 - Next.js 接入示例

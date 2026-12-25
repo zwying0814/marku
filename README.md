@@ -139,6 +139,7 @@ pnpm publish:client
 
 推送 `v*` tag 后：
 
+- `Release` 工作流按 `CHANGELOG.md` 对应版本创建 GitHub Release 并设为 Latest。
 - `Image` 工作流构建多架构镜像并推送 GHCR。
 - `NPM` 工作流从同一个 commit 构建并发布尚未存在于 npm 的包版本；已存在则跳过。
 - npm 发布使用 GitHub OIDC 和 provenance，无需 `NPM_TOKEN`。

@@ -16,6 +16,9 @@ const (
 	EnvDevelopment = "development"
 	EnvTest        = "test"
 	EnvProduction  = "production"
+
+	defaultAvatarMirror = "https://www.gravatar.com/avatar/"
+	defaultAvatarParams = "sha256=1&d=mp&s=240"
 )
 
 type Config struct {
@@ -23,6 +26,7 @@ type Config struct {
 	HTTP      HTTPConfig
 	DB        DBConfig
 	Auth      AuthConfig
+	Avatar    AvatarConfig
 	CORS      CORSConfig
 	RateLimit RateLimitConfig
 	Comment   CommentConfig
@@ -53,6 +57,11 @@ type DBConfig struct {
 type AuthConfig struct {
 	JWTSecret string
 	TokenTTL  time.Duration
+}
+
+type AvatarConfig struct {
+	Mirror string
+	Params string
 }
 
 type CORSConfig struct {
@@ -263,6 +272,10 @@ func loadFrom(lookup lookupFunc) (Config, error) {
 			JWTSecret: get(lookup, "MARKU_JWT_SECRET", defaultJWTSecret),
 			TokenTTL:  tokenTTL,
 		},
+		Avatar: AvatarConfig{
+			Mirror: get(lookup, "MARKU_AVATAR_MIRROR", defaultAvatarMirror),
+			Params: get(lookup, "MARKU_AVATAR_PARAMS", defaultAvatarParams),
+		},
 		CORS: CORSConfig{
 			AllowedOrigins:   splitList(get(lookup, "MARKU_CORS_ALLOWED_ORIGINS", defaultOrigins)),
 			AllowCredentials: allowCredentials,
@@ -348,6 +361,13 @@ func (c *Config) validate() error {
 	}
 	if c.Auth.TokenTTL <= 0 {
 		return fmt.Errorf("MARKU_JWT_TTL must be greater than zero")
+	}
+	avatarMirror, err := url.Parse(strings.TrimSpace(c.Avatar.Mirror))
+	if err != nil || (avatarMirror.Scheme != "http" && avatarMirror.Scheme != "https") || avatarMirror.Host == "" {
+		return fmt.Errorf("MARKU_AVATAR_MIRROR must be a valid http(s) URL")
+	}
+	if avatarMirror.RawQuery != "" || avatarMirror.ForceQuery || avatarMirror.Fragment != "" {
+		return fmt.Errorf("MARKU_AVATAR_MIRROR must not contain query or fragment")
 	}
 	if c.CORS.MaxAge <= 0 {
 		return fmt.Errorf("MARKU_CORS_MAX_AGE must be greater than zero")

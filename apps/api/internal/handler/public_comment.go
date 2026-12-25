@@ -37,6 +37,7 @@ type publicCommentResponse struct {
 	ID            uint                    `json:"id"`
 	ParentID      *uint                   `json:"parentId"`
 	AuthorName    string                  `json:"authorName"`
+	AvatarURL     string                  `json:"avatarUrl"`
 	AuthorWebsite string                  `json:"authorWebsite"`
 	Content       string                  `json:"content"`
 	IsAdmin       bool                    `json:"isAdmin"`
@@ -103,7 +104,7 @@ func ListPublicComments(services *service.Service) gin.HandlerFunc {
 
 		items := make([]publicCommentResponse, 0, len(page.Items))
 		for _, item := range page.Items {
-			items = append(items, newPublicCommentResponse(item))
+			items = append(items, newPublicCommentResponse(item, services.AvatarURL))
 		}
 
 		response.OK(c, gin.H{
@@ -138,11 +139,12 @@ func PublicCommentCount(services *service.Service) gin.HandlerFunc {
 	}
 }
 
-func newPublicCommentResponse(node service.CommentNode) publicCommentResponse {
+func newPublicCommentResponse(node service.CommentNode, avatarURL func(string) string) publicCommentResponse {
 	result := publicCommentResponse{
 		ID:            node.Comment.ID,
 		ParentID:      node.Comment.ParentID,
 		AuthorName:    node.Comment.AuthorName,
+		AvatarURL:     avatarURL(node.Comment.AuthorEmail),
 		AuthorWebsite: node.Comment.AuthorWebsite,
 		Content:       node.Comment.Content,
 		IsAdmin:       node.Comment.IsAdmin,
@@ -151,7 +153,7 @@ func newPublicCommentResponse(node service.CommentNode) publicCommentResponse {
 	if len(node.Replies) > 0 {
 		result.Replies = make([]publicCommentResponse, 0, len(node.Replies))
 		for _, reply := range node.Replies {
-			result.Replies = append(result.Replies, newPublicCommentResponse(reply))
+			result.Replies = append(result.Replies, newPublicCommentResponse(reply, avatarURL))
 		}
 	}
 	return result

@@ -15,6 +15,7 @@ import (
 type userResponse struct {
 	ID          uint       `json:"id"`
 	Email       string     `json:"email"`
+	AvatarURL   string     `json:"avatarUrl"`
 	Nickname    string     `json:"nickname"`
 	Role        string     `json:"role"`
 	Status      string     `json:"status"`
@@ -60,19 +61,19 @@ func AdminLogin(services *service.Service) gin.HandlerFunc {
 		response.OK(c, gin.H{
 			"token":     token,
 			"expiresAt": expiresAt,
-			"admin":     newUserResponse(user),
+			"admin":     newUserResponse(user, services.AvatarURL(user.Email)),
 		})
 	}
 }
 
-func AdminMe() gin.HandlerFunc {
+func AdminMe(services *service.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		user := middleware.GetUser(c)
 		if user == nil {
 			response.Abort(c, response.New(http.StatusInternalServerError, response.CodeInternal, "user context missing"))
 			return
 		}
-		response.OK(c, newUserResponse(user))
+		response.OK(c, newUserResponse(user, services.AvatarURL(user.Email)))
 	}
 }
 
@@ -122,14 +123,15 @@ func AdminUpdateProfile(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
-		response.OK(c, newUserResponse(updated))
+		response.OK(c, newUserResponse(updated, services.AvatarURL(updated.Email)))
 	}
 }
 
-func newUserResponse(user *model.User) userResponse {
+func newUserResponse(user *model.User, avatarURL string) userResponse {
 	return userResponse{
 		ID:          user.ID,
 		Email:       user.Email,
+		AvatarURL:   avatarURL,
 		Nickname:    user.Nickname,
 		Role:        user.Role,
 		Status:      user.Status,

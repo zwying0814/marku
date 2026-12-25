@@ -13,6 +13,9 @@
 - `marku` 客户端新增 `statsBatch()` 与 `views.batch()` 批量方法。
 - API 开发模式改用 Air 热更新，`pnpm dev:api` 监听 Go 源码与 `.env` 变化后
   自动重新编译并重启。
+- 管理端用户、公共评论与管理评论接口新增 `avatarUrl`，参考 Artalk 使用邮箱哈希
+  生成 Gravatar 兼容头像；支持 `MARKU_AVATAR_MIRROR`、`MARKU_AVATAR_PARAMS`
+  配置镜像与参数（默认 `sha256=1&d=mp&s=240`），Admin 图片加载失败时回退首字母。
 
 ### Removed
 

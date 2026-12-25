@@ -38,6 +38,7 @@ Content-Type: application/json
     "admin": {
       "id": 1,
       "email": "marku@admin.com",
+      "avatarUrl": "https://www.gravatar.com/avatar/...?sha256=1&d=mp&s=240",
       "nickname": "Admin",
       "role": "admin",
       "status": "active",
@@ -328,6 +329,7 @@ GET /api/v1/admin/sites/:id/comments
   "parentId": null,
   "authorName": "Alice",
   "authorEmail": "alice@example.com",
+  "avatarUrl": "https://www.gravatar.com/avatar/...?sha256=1&d=mp&s=240",
   "authorWebsite": "https://alice.example.com",
   "content": "谢谢分享。",
   "status": "pending",

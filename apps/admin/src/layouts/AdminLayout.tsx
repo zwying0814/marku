@@ -14,11 +14,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'wouter'
 
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { adminApi } from '@/lib/admin-api'
 import { queryKeys } from '@/lib/query-keys'
-import { cn, getInitials } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 
 const navigation = [
@@ -226,9 +227,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 aria-expanded={userMenuOpen}
                 onClick={() => setUserMenuOpen((open) => !open)}
               >
-                <span className="flex size-8 items-center justify-center rounded-full bg-linear-to-br from-slate-800 to-slate-950 text-[11px] font-semibold text-white dark:from-indigo-500 dark:to-violet-600">
-                  {getInitials(displayName)}
-                </span>
+                <Avatar
+                  src={admin?.avatarUrl}
+                  name={displayName}
+                  className="size-8 bg-linear-to-br from-slate-800 to-slate-950 text-[11px] font-semibold text-white dark:from-indigo-500 dark:to-violet-600"
+                />
                 <span className="hidden max-w-32 truncate text-xs font-medium text-slate-700 sm:block dark:text-slate-200">
                   {displayName}
                 </span>

@@ -1411,6 +1411,11 @@ export interface components {
             id?: number;
             /** @description 用户登录邮箱。默认 `marku@admin.com`。 */
             email?: string;
+            /**
+             * Format: uri
+             * @description 基于邮箱哈希生成的 Gravatar 风格头像地址，可通过 MARKU_AVATAR_MIRROR 与 MARKU_AVATAR_PARAMS 配置。
+             */
+            avatarUrl?: string;
             nickname?: string;
             /**
              * @description 用户角色：普通用户 `user`、管理员 `admin`、游客 `guest`。
@@ -1511,6 +1516,11 @@ export interface components {
             parentId?: number | null;
             authorName?: string;
             authorEmail?: string;
+            /**
+             * Format: uri
+             * @description 基于评论者邮箱哈希生成的头像地址。
+             */
+            avatarUrl?: string;
             authorWebsite?: string;
             content?: string;
             /** @enum {string} */
@@ -1529,6 +1539,11 @@ export interface components {
             /** Format: uint64 */
             parentId?: number | null;
             authorName?: string;
+            /**
+             * Format: uri
+             * @description 基于评论者邮箱哈希生成的头像地址，不暴露原始邮箱。
+             */
+            avatarUrl?: string;
             authorWebsite?: string;
             content?: string;
             isAdmin?: boolean;

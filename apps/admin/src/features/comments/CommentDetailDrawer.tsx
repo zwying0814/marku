@@ -15,6 +15,7 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'react-hot-toast'
 import { z } from 'zod'
 
+import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Drawer } from '@/components/ui/drawer'
@@ -172,21 +173,30 @@ export function CommentDetailDrawer({
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 作者
               </p>
-              <p className="mt-2 text-sm font-medium text-slate-900 dark:text-white">
-                {comment.authorName}
-              </p>
-              {comment.authorEmail ? (
-                <p className="mt-1 flex items-center gap-1.5 break-all text-xs text-slate-500 dark:text-slate-400">
-                  <Mail className="size-3 shrink-0" />
-                  {comment.authorEmail}
-                </p>
-              ) : null}
+              <div className="mt-2 flex items-center gap-3">
+                <Avatar
+                  src={comment.avatarUrl}
+                  name={comment.authorName}
+                  className="size-10 text-xs"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-900 dark:text-white">
+                    {comment.authorName}
+                  </p>
+                  {comment.authorEmail ? (
+                    <p className="mt-1 flex items-center gap-1.5 break-all text-xs text-slate-500 dark:text-slate-400">
+                      <Mail className="size-3 shrink-0" />
+                      {comment.authorEmail}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
               {comment.authorWebsite ? (
                 <a
                   href={comment.authorWebsite}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
                 >
                   访问网站
                   <ExternalLink className="size-3" />

@@ -45,6 +45,7 @@ type adminCommentResponse struct {
 	ParentID      *uint     `json:"parentId"`
 	AuthorName    string    `json:"authorName"`
 	AuthorEmail   string    `json:"authorEmail"`
+	AvatarURL     string    `json:"avatarUrl"`
 	AuthorWebsite string    `json:"authorWebsite"`
 	Content       string    `json:"content"`
 	Status        string    `json:"status"`
@@ -92,7 +93,7 @@ func ListAdminComments(services *service.Service) gin.HandlerFunc {
 
 		items := make([]adminCommentResponse, 0, len(comments))
 		for index := range comments {
-			items = append(items, newAdminCommentResponse(&comments[index]))
+			items = append(items, newAdminCommentResponse(&comments[index], services.AvatarURL(comments[index].AuthorEmail)))
 		}
 
 		response.OK(c, gin.H{
@@ -168,7 +169,7 @@ func UpdateCommentStatus(services *service.Service) gin.HandlerFunc {
 			writeServiceError(c, err)
 			return
 		}
-		response.OK(c, newAdminCommentResponse(comment))
+		response.OK(c, newAdminCommentResponse(comment, services.AvatarURL(comment.AuthorEmail)))
 	}
 }
 
@@ -209,7 +210,7 @@ func ReplyComment(services *service.Service) gin.HandlerFunc {
 			writeServiceError(c, err)
 			return
 		}
-		response.Created(c, newAdminCommentResponse(comment))
+		response.Created(c, newAdminCommentResponse(comment, services.AvatarURL(comment.AuthorEmail)))
 	}
 }
 
@@ -235,7 +236,7 @@ func BulkCommentAction(services *service.Service) gin.HandlerFunc {
 	}
 }
 
-func newAdminCommentResponse(comment *model.Comment) adminCommentResponse {
+func newAdminCommentResponse(comment *model.Comment, avatarURL string) adminCommentResponse {
 	return adminCommentResponse{
 		ID:            comment.ID,
 		SiteID:        comment.SiteID,
@@ -243,6 +244,7 @@ func newAdminCommentResponse(comment *model.Comment) adminCommentResponse {
 		ParentID:      comment.ParentID,
 		AuthorName:    comment.AuthorName,
 		AuthorEmail:   comment.AuthorEmail,
+		AvatarURL:     avatarURL,
 		AuthorWebsite: comment.AuthorWebsite,
 		Content:       comment.Content,
 		Status:        comment.Status,

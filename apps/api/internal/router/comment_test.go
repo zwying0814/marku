@@ -1,6 +1,8 @@
 package router
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -20,6 +22,7 @@ type publicCommentDTO struct {
 	ID            uint               `json:"id"`
 	ParentID      *uint              `json:"parentId"`
 	AuthorName    string             `json:"authorName"`
+	AvatarURL     string             `json:"avatarUrl"`
 	AuthorEmail   string             `json:"authorEmail"`
 	AuthorWebsite string             `json:"authorWebsite"`
 	Content       string             `json:"content"`
@@ -34,6 +37,7 @@ type adminCommentDTO struct {
 	ParentID    *uint  `json:"parentId"`
 	AuthorName  string `json:"authorName"`
 	AuthorEmail string `json:"authorEmail"`
+	AvatarURL   string `json:"avatarUrl"`
 	Content     string `json:"content"`
 	Status      string `json:"status"`
 	IsAdmin     bool   `json:"isAdmin"`
@@ -65,6 +69,9 @@ func TestPublicCommentModerationAndAdminReply(t *testing.T) {
 	if adminItems[0].AuthorEmail != "alice@example.com" || adminItems[0].IPHash == "" || adminItems[0].UserAgent == "" {
 		t.Fatalf("admin comment missing private fields: %+v", adminItems[0])
 	}
+	if adminItems[0].AvatarURL != expectedAvatarURL("alice@example.com") {
+		t.Fatalf("admin comment avatarUrl = %q", adminItems[0].AvatarURL)
+	}
 
 	approved := perform(app.engine, http.MethodPatch, "/api/v1/admin/comments/"+itoa(submitted.ID),
 		strings.NewReader(`{"status":"approved"}`), withJSON(authHeaders(token)))
@@ -78,6 +85,9 @@ func TestPublicCommentModerationAndAdminReply(t *testing.T) {
 	}
 	if items[0].Content != "Hello <b>world</b>" || items[0].AuthorEmail != "" {
 		t.Fatalf("unexpected public comment: %+v", items[0])
+	}
+	if items[0].AvatarURL != expectedAvatarURL("alice@example.com") {
+		t.Fatalf("public comment avatarUrl = %q, want %q", items[0].AvatarURL, expectedAvatarURL("alice@example.com"))
 	}
 	if countStatus, count := publicCommentCount(t, app, key, "/posts/hello"); countStatus != http.StatusOK || count != 1 {
 		t.Fatalf("approved count = status %d count %d", countStatus, count)
@@ -95,6 +105,9 @@ func TestPublicCommentModerationAndAdminReply(t *testing.T) {
 	if replyStatus != http.StatusCreated || reply.ID == 0 || !reply.IsAdmin {
 		t.Fatalf("admin reply = status %d dto %+v", replyStatus, reply)
 	}
+	if reply.AvatarURL != expectedAvatarURL(testAdminEmail) {
+		t.Fatalf("admin reply avatarUrl = %q, want %q", reply.AvatarURL, expectedAvatarURL(testAdminEmail))
+	}
 
 	listStatus, items, total = listPublicComments(t, app, key, "/posts/hello")
 	if listStatus != http.StatusOK || total != 1 || len(items) != 1 || len(items[0].Replies) != 1 {
@@ -102,6 +115,9 @@ func TestPublicCommentModerationAndAdminReply(t *testing.T) {
 	}
 	if !items[0].Replies[0].IsAdmin || items[0].Replies[0].AuthorName != "Admin" {
 		t.Fatalf("unexpected admin reply dto: %+v", items[0].Replies[0])
+	}
+	if items[0].Replies[0].AvatarURL != expectedAvatarURL(testAdminEmail) {
+		t.Fatalf("threaded reply avatarUrl = %q, want %q", items[0].Replies[0].AvatarURL, expectedAvatarURL(testAdminEmail))
 	}
 	if countStatus, count := publicCommentCount(t, app, key, "/posts/hello"); countStatus != http.StatusOK || count != 2 {
 		t.Fatalf("thread count = status %d count %d", countStatus, count)
@@ -548,4 +564,9 @@ func enableAutoApprove(t *testing.T, app *adminTestApp, token string, siteID uin
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("enable auto approve status = %d body=%s", recorder.Code, recorder.Body.String())
 	}
+}
+
+func expectedAvatarURL(email string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(email))))
+	return "https://www.gravatar.com/avatar/" + hex.EncodeToString(sum[:]) + "?sha256=1&d=mp&s=240"
 }

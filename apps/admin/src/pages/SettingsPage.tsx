@@ -15,13 +15,14 @@ import { toast } from 'react-hot-toast'
 import { z } from 'zod'
 
 import { PageHeader } from '@/components/PageHeader'
+import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FieldError, Input, Label } from '@/components/ui/form'
 import { adminApi } from '@/lib/admin-api'
 import { API_BASE_URL } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
-import { cn, extractErrorMessage, formatDate, getInitials } from '@/lib/utils'
+import { cn, extractErrorMessage, formatDate } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
 
@@ -121,9 +122,11 @@ export function SettingsPage() {
               </h2>
             </div>
             <div className="mt-5 flex items-center gap-4">
-              <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-lg font-bold text-white shadow-lg shadow-indigo-500/20">
-                {getInitials(admin?.nickname || admin?.email || 'Admin')}
-              </span>
+              <Avatar
+                src={admin?.avatarUrl}
+                name={admin?.nickname || admin?.email || 'Admin'}
+                className="size-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-lg font-bold text-white shadow-lg shadow-indigo-500/20"
+              />
               <div className="min-w-0">
                 <p className="truncate text-base font-semibold text-slate-950 dark:text-white">
                   {admin?.nickname || '管理员'}

@@ -81,6 +81,11 @@ Content-Type: application/json
 
 邮箱、IP 哈希与 User Agent 不会出现在公共评论响应中。
 
+评论响应中的 `avatarUrl` 是基于作者邮箱哈希生成的 Gravatar 兼容头像地址，
+不会暴露原始邮箱。默认使用 SHA-256 哈希（`sha256=1&d=mp&s=240`），可通过
+`MARKU_AVATAR_MIRROR` 与 `MARKU_AVATAR_PARAMS` 配置镜像和参数；图片加载失败时
+建议回退到姓名首字母。
+
 ## 楼中楼
 
 回复时设置 `parentId`。默认最大深度为 3，即：

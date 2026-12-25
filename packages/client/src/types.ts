@@ -10,6 +10,7 @@ export interface PublicComment {
   id?: number
   parentId?: number | null
   authorName?: string
+  avatarUrl?: string
   authorWebsite?: string
   content?: string
   isAdmin?: boolean

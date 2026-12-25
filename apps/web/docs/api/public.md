@@ -92,6 +92,7 @@ GET /api/v1/public/comments?path=/posts/hello&page=1&pageSize=20&sort=asc
       "id": 1,
       "parentId": null,
       "authorName": "Alice",
+      "avatarUrl": "https://www.gravatar.com/avatar/ff8d9819fc0e12bf0d24892e45987e249a28dce836a85cad60e28eaaa8c6d976?sha256=1&d=mp&s=240",
       "authorWebsite": "https://alice.example.com",
       "content": "谢谢分享。",
       "isAdmin": false,
@@ -101,6 +102,7 @@ GET /api/v1/public/comments?path=/posts/hello&page=1&pageSize=20&sort=asc
           "id": 2,
           "parentId": 1,
           "authorName": "Admin",
+          "avatarUrl": "https://www.gravatar.com/avatar/...?sha256=1&d=mp&s=240",
           "authorWebsite": "",
           "content": "感谢阅读。",
           "isAdmin": true,
@@ -116,6 +118,11 @@ GET /api/v1/public/comments?path=/posts/hello&page=1&pageSize=20&sort=asc
 ```
 
 `total` 是根评论数量，`replies` 内嵌在返回的根评论中。
+
+`avatarUrl` 由后端使用评论者邮箱的哈希生成，原始邮箱不会暴露。默认使用
+SHA-256 哈希与 Gravatar 默认头像（`d=mp&s=240`），可通过
+`MARKU_AVATAR_MIRROR`、`MARKU_AVATAR_PARAMS` 调整头像服务与参数，详见
+[环境变量](/deploy/configuration#头像)。前端可在图片加载失败时回退到姓名首字母。
 
 ### 提交
 

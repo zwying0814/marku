@@ -226,6 +226,10 @@ func newTestApp(t *testing.T, mutate func(*config.Config)) (*gin.Engine, *gorm.D
 			JWTSecret: strings.Repeat("j", 32),
 			TokenTTL:  time.Hour,
 		},
+		Avatar: config.AvatarConfig{
+			Mirror: "https://www.gravatar.com/avatar/",
+			Params: "sha256=1&d=mp&s=240",
+		},
 		CORS: config.CORSConfig{MaxAge: time.Hour},
 		RateLimit: config.RateLimitConfig{
 			Enabled:           false,

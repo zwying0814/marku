@@ -36,6 +36,9 @@ func TestLoadFromDefaults(t *testing.T) {
 	if cfg.Comment.MaxLength != 2000 || cfg.Comment.MaxDepth != 3 || cfg.Comment.RateLimitMax != 5 {
 		t.Fatalf("unexpected comment defaults: %+v", cfg.Comment)
 	}
+	if cfg.Avatar.Mirror != "https://www.gravatar.com/avatar/" || cfg.Avatar.Params != "sha256=1&d=mp&s=240" {
+		t.Fatalf("unexpected avatar defaults: %+v", cfg.Avatar)
+	}
 	if cfg.View.MaxBatchPaths != 100 || !cfg.View.FilterBots || cfg.View.DedupeByVisitorDay {
 		t.Fatalf("unexpected view defaults: %+v", cfg.View)
 	}
@@ -71,6 +74,8 @@ func TestLoadFromOverrides(t *testing.T) {
 		"MARKU_DB_MAX_OPEN_CONNS":          "4",
 		"MARKU_DB_MAX_IDLE_CONNS":          "2",
 		"MARKU_JWT_SECRET":                 strings.Repeat("j", 32),
+		"MARKU_AVATAR_MIRROR":              "https://weavatar.com/avatar",
+		"MARKU_AVATAR_PARAMS":              "?d=identicon&s=80",
 		"MARKU_CORS_ALLOWED_ORIGINS":       "https://blog.example.com, https://blog.example.com/, http://localhost:36583",
 		"MARKU_CORS_ALLOW_CREDENTIALS":     "true",
 		"MARKU_RATE_LIMIT_RPS":             "2.5",
@@ -114,6 +119,9 @@ func TestLoadFromOverrides(t *testing.T) {
 	if !cfg.View.DedupeByVisitorDay || cfg.View.FilterBots || cfg.View.MaxBatchPaths != 20 {
 		t.Fatalf("unexpected view config: %+v", cfg.View)
 	}
+	if cfg.Avatar.Mirror != "https://weavatar.com/avatar" || cfg.Avatar.Params != "?d=identicon&s=80" {
+		t.Fatalf("unexpected avatar config: %+v", cfg.Avatar)
+	}
 	if cfg.Log.Level != slog.LevelDebug || cfg.Log.Format != "json" {
 		t.Fatalf("unexpected log config: %+v", cfg.Log)
 	}
@@ -141,6 +149,8 @@ func TestLoadFromValidationErrors(t *testing.T) {
 		{name: "invalid comment depth", env: map[string]string{"MARKU_COMMENT_MAX_DEPTH": "0"}, want: "MARKU_COMMENT_MAX_DEPTH"},
 		{name: "invalid comment length", env: map[string]string{"MARKU_COMMENT_MAX_LENGTH": "0"}, want: "MARKU_COMMENT_MAX_LENGTH"},
 		{name: "invalid view batch", env: map[string]string{"MARKU_VIEW_MAX_BATCH_PATHS": "0"}, want: "MARKU_VIEW_MAX_BATCH_PATHS"},
+		{name: "invalid avatar mirror", env: map[string]string{"MARKU_AVATAR_MIRROR": "ftp://example.com/avatar"}, want: "MARKU_AVATAR_MIRROR"},
+		{name: "avatar mirror with query", env: map[string]string{"MARKU_AVATAR_MIRROR": "https://example.com/avatar?d=mp"}, want: "must not contain query"},
 		{name: "production without jwt", env: map[string]string{"MARKU_ENV": EnvProduction}, want: "MARKU_JWT_SECRET"},
 		{name: "production short jwt", env: map[string]string{"MARKU_ENV": EnvProduction, "MARKU_JWT_SECRET": "short"}, want: "at least 32"},
 		{name: "production without ip salt", env: map[string]string{"MARKU_ENV": EnvProduction, "MARKU_JWT_SECRET": strings.Repeat("s", 32)}, want: "MARKU_IP_HASH_SALT"},

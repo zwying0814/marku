@@ -81,6 +81,25 @@ pnpm migrate
 
 修改 JWT Secret 会让已有管理员会话立即失效。
 
+## 头像
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `MARKU_AVATAR_MIRROR` | `https://www.gravatar.com/avatar/` | Gravatar 兼容的头像服务地址 |
+| `MARKU_AVATAR_PARAMS` | `sha256=1&d=mp&s=240` | 头像服务查询参数 |
+
+用户与评论响应通过 `avatarUrl` 返回基于邮箱哈希生成的头像地址，原始邮箱不会出现在公共接口中。
+默认参数包含 `sha256=1`（使用 SHA-256 哈希邮箱）、`d=mp`（无头像时返回默认头像）与
+`s=240`（头像尺寸 240px）。如果使用的镜像不支持 SHA-256，从参数中去掉 `sha256=1`，
+后端会自动改用 MD5 哈希。
+
+常见国内镜像：
+
+- WeAvatar：`https://weavatar.com/avatar/`
+- Cravatar：`https://cravatar.cn/avatar/`
+
+Admin 会显示评论者与当前用户的头像；图片加载失败时回退为姓名首字母。
+
 ## CORS 与站点来源
 
 ```dotenv

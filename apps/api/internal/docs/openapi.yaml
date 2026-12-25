@@ -200,6 +200,10 @@ components:
         email:
           type: string
           description: 用户登录邮箱。默认 `marku@admin.com`。
+        avatarUrl:
+          type: string
+          format: uri
+          description: 基于邮箱哈希生成的 Gravatar 风格头像地址，可通过 MARKU_AVATAR_MIRROR 与 MARKU_AVATAR_PARAMS 配置。
         nickname:
           type: string
         role:
@@ -374,6 +378,10 @@ components:
           type: string
         authorEmail:
           type: string
+        avatarUrl:
+          type: string
+          format: uri
+          description: 基于评论者邮箱哈希生成的头像地址。
         authorWebsite:
           type: string
         content:
@@ -405,6 +413,10 @@ components:
           nullable: true
         authorName:
           type: string
+        avatarUrl:
+          type: string
+          format: uri
+          description: 基于评论者邮箱哈希生成的头像地址，不暴露原始邮箱。
         authorWebsite:
           type: string
         content:

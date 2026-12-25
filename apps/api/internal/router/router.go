@@ -91,7 +91,7 @@ func New(cfg config.Config, db *gorm.DB, services *service.Service, options ...O
 
 	admin := api.Group("/admin")
 	admin.Use(middleware.AdminAuth(services))
-	admin.GET("/auth/me", handler.AdminMe())
+	admin.GET("/auth/me", handler.AdminMe(services))
 	admin.POST("/auth/change-password", handler.AdminChangePassword(services))
 	admin.PATCH("/auth/profile", handler.AdminUpdateProfile(services))
 	admin.GET("/overview", handler.GetAdminOverview(services))

@@ -59,9 +59,10 @@ func TestAdminAuthentication(t *testing.T) {
 	}
 	var meBody struct {
 		Data struct {
-			Email  string `json:"email"`
-			Role   string `json:"role"`
-			Status string `json:"status"`
+			Email     string `json:"email"`
+			Role      string `json:"role"`
+			Status    string `json:"status"`
+			AvatarURL string `json:"avatarUrl"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(me.Body.Bytes(), &meBody); err != nil {
@@ -69,6 +70,9 @@ func TestAdminAuthentication(t *testing.T) {
 	}
 	if meBody.Data.Email != testAdminEmail || meBody.Data.Role != model.RoleAdmin || meBody.Data.Status != model.UserStatusActive {
 		t.Fatalf("unexpected me response: %+v", meBody.Data)
+	}
+	if meBody.Data.AvatarURL != expectedAvatarURL(testAdminEmail) {
+		t.Fatalf("me avatarUrl = %q, want %q", meBody.Data.AvatarURL, expectedAvatarURL(testAdminEmail))
 	}
 
 	if err := app.db.Model(&model.User{}).
@@ -226,7 +230,8 @@ func TestAdminUpdateProfile(t *testing.T) {
 
 	var body struct {
 		Data struct {
-			Email string `json:"email"`
+			Email     string `json:"email"`
+			AvatarURL string `json:"avatarUrl"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(updated.Body.Bytes(), &body); err != nil {
@@ -234,6 +239,9 @@ func TestAdminUpdateProfile(t *testing.T) {
 	}
 	if body.Data.Email != "owner" {
 		t.Fatalf("username = %q, want owner", body.Data.Email)
+	}
+	if body.Data.AvatarURL != expectedAvatarURL("owner") {
+		t.Fatalf("updated avatarUrl = %q, want %q", body.Data.AvatarURL, expectedAvatarURL("owner"))
 	}
 
 	oldLogin := perform(app.engine, http.MethodPost, "/api/v1/admin/auth/login",

@@ -358,6 +358,17 @@ MARKU_COMMENT_DUPLICATE_WINDOW=10m
 MARKU_IP_HASH_SALT=<random-string>
 ```
 
+头像相关变量：
+
+```dotenv
+MARKU_AVATAR_MIRROR=https://www.gravatar.com/avatar/
+MARKU_AVATAR_PARAMS=sha256=1&d=mp&s=240
+```
+
+用户与评论响应通过 `avatarUrl` 返回基于邮箱哈希生成的 Gravatar 兼容头像地址，
+不暴露原始邮箱。`MARKU_AVATAR_PARAMS` 包含 `sha256=1` 时使用 SHA-256 哈希，
+否则使用 MD5；可通过 `MARKU_AVATAR_MIRROR` 替换为国内镜像。
+
 浏览量相关变量：
 
 ```dotenv

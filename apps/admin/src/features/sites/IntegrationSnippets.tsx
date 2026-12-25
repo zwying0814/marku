@@ -1,9 +1,14 @@
-import { Braces, Code2, FileCode2 } from 'lucide-react'
+import {
+  IconBrackets,
+  IconCode,
+  IconFile,
+} from '@douyinfe/semi-icons'
+import { Card, Typography } from '@douyinfe/semi-ui'
 import { useState } from 'react'
 
 import { CopyButton } from '@/components/ui/copy-button'
+import { Button } from '@/components/ui/button'
 import { API_BASE_URL } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import type { Site } from '@/types/api'
 
 type SnippetTab = 'nextjs' | 'html'
@@ -11,10 +16,10 @@ type SnippetTab = 'nextjs' | 'html'
 const tabs: Array<{
   id: SnippetTab
   label: string
-  icon: typeof Code2
+  icon: typeof IconCode
 }> = [
-  { id: 'nextjs', label: 'Next.js', icon: Code2 },
-  { id: 'html', label: 'HTML / JS', icon: FileCode2 },
+  { id: 'nextjs', label: 'Next.js', icon: IconCode },
+  { id: 'html', label: 'HTML / JS', icon: IconFile },
 ]
 
 function buildSnippets() {
@@ -80,57 +85,53 @@ export function IntegrationSnippets({ site }: { site: Site }) {
   const code = snippets[tab]
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+    <Card className="marku-integration-card" bodyStyle={{ padding: 0 }}>
+      <div className="marku-panel-header">
         <div>
-          <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+          <Typography.Title heading={5} className="marku-panel-title">
             接入代码
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          </Typography.Title>
+          <Typography.Text className="marku-panel-subtitle" type="tertiary">
             使用站点专属 Site Key 调用公共 API。
-          </p>
+          </Typography.Text>
         </div>
         <CopyButton value={code} label="复制代码" />
       </div>
 
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-4 py-2 dark:border-slate-800">
-        {tabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition',
-              tab === item.id
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white',
-            )}
-          >
-            <item.icon className="size-3.5" />
-            {item.label}
-          </button>
-        ))}
+      <div className="marku-code-tabs">
+        {tabs.map((item) => {
+          const Icon = item.icon
+          return (
+            <Button
+              key={item.id}
+              size="sm"
+              variant={tab === item.id ? 'secondary' : 'ghost'}
+              onClick={() => setTab(item.id)}
+            >
+              <Icon size="small" />
+              {item.label}
+            </Button>
+          )
+        })}
       </div>
 
-      <div className="relative bg-slate-950 p-5">
-        <div className="mb-3 flex items-center gap-2 text-[11px] text-slate-500">
-          <Braces className="size-3.5" />
+      <div className="marku-code-block">
+        <div className="marku-code-meta">
+          <IconBrackets size="small" />
           {tab === 'nextjs'
             ? 'Server Component / Route Handler'
             : '纯静态页面'}
         </div>
-        <pre className="overflow-x-auto font-mono text-[11px] leading-6 text-slate-300">
+        <pre>
           <code>{code}</code>
         </pre>
       </div>
 
-      <div className="border-t border-slate-100 px-5 py-3 text-[11px] leading-5 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+      <div className="marku-integration-footer">
         当前 Key 前缀：
-        <code className="ml-1 font-mono text-slate-700 dark:text-slate-200">
-          {site.siteKeyPrefix || '未配置'}
-        </code>
+        <code>{site.siteKeyPrefix || '未配置'}</code>
         。完整 Key 只在创建或轮换时展示一次。
       </div>
-    </section>
+    </Card>
   )
 }

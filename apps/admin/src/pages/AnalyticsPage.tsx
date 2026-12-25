@@ -1,13 +1,20 @@
-import { useQuery } from '@tanstack/react-query'
 import {
-  BarChart3,
-  CheckCircle2,
-  Eye,
-  Heart,
-  MessageSquare,
-  MousePointerClick,
-  TrendingUp,
-} from 'lucide-react'
+  IconArrowUp,
+  IconComment,
+  IconEyeOpened,
+  IconHistogram,
+  IconLikeHeart,
+  IconTickCircle,
+  IconUserGroup,
+} from '@douyinfe/semi-icons'
+import {
+  Card,
+  Radio,
+  RadioGroup,
+  Select,
+  Typography,
+} from '@douyinfe/semi-ui'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'wouter'
 
@@ -17,7 +24,6 @@ import { TrendChart } from '@/components/TrendChart'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
-import { Select } from '@/components/ui/form'
 import { RangeSwitcher } from '@/components/ui/range-switcher'
 import { Skeleton } from '@/components/ui/skeleton'
 import { adminApi } from '@/lib/admin-api'
@@ -107,26 +113,26 @@ export function AnalyticsPage() {
 
   if (sitesQuery.isPending) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-24 rounded-2xl" />
-        <Skeleton className="h-96 rounded-2xl" />
+      <div className="marku-page-stack">
+        <Skeleton className="marku-skeleton-card" />
+        <Skeleton className="marku-skeleton-chart" />
       </div>
     )
   }
 
   if (sitesQuery.isError) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <Card bodyStyle={{ padding: 0 }}>
         <ErrorState
           error={sitesQuery.error}
           onRetry={() => sitesQuery.refetch()}
         />
-      </div>
+      </Card>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="marku-page-stack">
       <PageHeader
         eyebrow="Analytics"
         title="数据分析"
@@ -135,35 +141,33 @@ export function AnalyticsPage() {
           <>
             <Select
               aria-label="选择站点"
-              value={siteId ?? ''}
-              onChange={(event) => {
-                setSearchParams({ siteId: event.target.value })
+              value={siteId}
+              optionList={sites.map((site) => ({
+                label: site.name,
+                value: site.id,
+              }))}
+              onChange={(value) => {
+                setSearchParams({ siteId: String(value) })
               }}
-              className="w-full sm:w-52"
-            >
-              {sites.map((site) => (
-                <option key={site.id} value={site.id}>
-                  {site.name}
-                </option>
-              ))}
-            </Select>
+              className="marku-site-select"
+            />
             <RangeSwitcher value={range} onChange={setRange} />
           </>
         }
       />
 
       {!selectedSite ? (
-        <section className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <Card bodyStyle={{ padding: 0 }}>
           <EmptyState
-            icon={BarChart3}
+            icon={IconHistogram}
             title="暂无可分析的站点"
             description="先创建一个站点并接入浏览量上报，数据会在这里汇总展示。"
           />
-        </section>
+        </Card>
       ) : (
         <>
           {statsQuery.isError || likesQuery.isError ? (
-            <section className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <Card bodyStyle={{ padding: 0 }}>
               <ErrorState
                 error={statsQuery.error ?? likesQuery.error}
                 onRetry={() => {
@@ -171,13 +175,13 @@ export function AnalyticsPage() {
                   likesQuery.refetch()
                 }}
               />
-            </section>
+            </Card>
           ) : (
             <>
-              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <section className="marku-stat-grid">
                 {statsQuery.isPending ? (
                   Array.from({ length: 4 }).map((_, index) => (
-                    <Skeleton key={index} className="h-36 rounded-2xl" />
+                    <Skeleton key={index} className="marku-stat-skeleton" />
                   ))
                 ) : (
                   <>
@@ -185,22 +189,19 @@ export function AnalyticsPage() {
                       label="累计浏览量"
                       value={formatCompact(stats?.totalViews)}
                       hint="包含重复访问"
-                      icon={Eye}
-                      accent="sky"
+                      icon={IconEyeOpened}
                     />
                     <StatCard
                       label="累计独立访客"
                       value={formatCompact(stats?.totalUniqueViews)}
                       hint="按访客与日期去重"
-                      icon={MousePointerClick}
-                      accent="indigo"
+                      icon={IconUserGroup}
                     />
                     <StatCard
                       label="累计点赞"
                       value={formatCompact(likes?.totalLikes)}
                       hint="当前所有页面"
-                      icon={Heart}
-                      accent="rose"
+                      icon={IconLikeHeart}
                     />
                     <StatCard
                       label={`${range === '7d' ? '近 7 天' : '近 30 天'}净增点赞`}
@@ -210,32 +211,34 @@ export function AnalyticsPage() {
                           : formatNumber(rangeLikeDelta)
                       }
                       hint="点赞减去取消点赞"
-                      icon={TrendingUp}
-                      accent={rangeLikeDelta >= 0 ? 'emerald' : 'rose'}
+                      icon={IconArrowUp}
                     />
                   </>
                 )}
               </section>
 
-              <section className="grid gap-6 xl:grid-cols-[1.4fr_0.6fr]">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+              <section className="marku-analytics-grid">
+                <Card bodyStyle={{ padding: 0 }}>
+                  <div className="marku-panel-header">
                     <div>
-                      <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+                      <Typography.Title heading={5} className="marku-panel-title">
                         {selectedSite.name} · 趋势
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      </Typography.Title>
+                      <Typography.Text
+                        className="marku-panel-subtitle"
+                        type="tertiary"
+                      >
                         浏览量、独立访客与点赞的每日变化。
-                      </p>
+                      </Typography.Text>
                     </div>
                     <Badge variant="info">
                       {range === '7d' ? '近 7 天' : '近 30 天'}
                     </Badge>
                   </div>
-                  {statsQuery.isPending ? (
-                    <Skeleton className="mt-5 h-72" />
-                  ) : (
-                    <div className="mt-4">
+                  <div className="marku-chart-panel">
+                    {statsQuery.isPending ? (
+                      <Skeleton className="marku-skeleton-fill" />
+                    ) : (
                       <TrendChart
                         height={300}
                         data={trendData}
@@ -262,113 +265,98 @@ export function AnalyticsPage() {
                           },
                         ]}
                       />
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                </Card>
 
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-                    <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+                <Card bodyStyle={{ padding: 0 }}>
+                  <div className="marku-panel-header marku-panel-header-stack">
+                    <Typography.Title heading={5} className="marku-panel-title">
                       热门页面
-                    </h2>
-                    <div className="mt-3 inline-flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
-                      {(
-                        [
-                          ['views', '按浏览'],
-                          ['likes', '按点赞'],
-                        ] as const
-                      ).map(([value, label]) => (
-                        <button
-                          key={value}
-                          type="button"
-                          onClick={() => setTopTab(value)}
-                          className={cn(
-                            'rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition',
-                            topTab === value
-                              ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                              : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white',
-                          )}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
+                    </Typography.Title>
+                    <RadioGroup
+                      type="button"
+                      buttonSize="small"
+                      name="top-pages-metric"
+                      value={topTab}
+                      onChange={(event) =>
+                        setTopTab(event.target.value as TopTab)
+                      }
+                    >
+                      <Radio value="views">按浏览</Radio>
+                      <Radio value="likes">按点赞</Radio>
+                    </RadioGroup>
                   </div>
                   {statsQuery.isPending || likesQuery.isPending ? (
-                    <div className="space-y-3 p-5">
+                    <div className="marku-ranking-loading">
                       {Array.from({ length: 6 }).map((_, index) => (
-                        <Skeleton key={index} className="h-8" />
+                        <Skeleton key={index} className="marku-skeleton-row" />
                       ))}
                     </div>
                   ) : topItems.length === 0 ? (
                     <EmptyState
-                      icon={BarChart3}
+                      icon={IconHistogram}
                       title="暂无排行数据"
                       description="接入统计接口后，热门页面会出现在这里。"
-                      className="py-10"
                     />
                   ) : (
-                    <ol className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <ol className="marku-ranking-list">
                       {topItems.slice(0, 8).map((item, index) => (
-                        <li
-                          key={item.path}
-                          className="flex items-center gap-3 px-5 py-3"
-                        >
+                        <li key={item.path}>
                           <span
                             className={cn(
-                              'flex size-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold',
-                              index < 3
-                                ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400'
-                                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+                              'marku-ranking-index',
+                              index < 3 ? 'marku-ranking-index-top' : '',
                             )}
                           >
                             {index + 1}
                           </span>
                           <span
-                            className="min-w-0 flex-1 truncate font-mono text-[11px] text-slate-600 dark:text-slate-300"
+                            className="marku-ranking-path"
                             title={item.path}
                           >
                             {item.path}
                           </span>
-                          <span className="shrink-0 text-right">
-                            <span className="block text-xs font-semibold text-slate-900 dark:text-white">
-                              {formatNumber(item.value)}
-                            </span>
+                          <span className="marku-ranking-value">
+                            <strong>{formatNumber(item.value)}</strong>
                             {topTab === 'views' ? (
-                              <span className="block text-[10px] text-slate-400">
+                              <small>
                                 独立 {formatNumber(item.secondary)}
-                              </span>
+                              </small>
                             ) : null}
                           </span>
                         </li>
                       ))}
                     </ol>
                   )}
-                </div>
+                </Card>
               </section>
 
-              <section className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+              <section className="marku-analytics-grid marku-analytics-grid-secondary">
+                <Card bodyStyle={{ padding: 0 }}>
+                  <div className="marku-panel-header">
                     <div>
-                      <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+                      <Typography.Title heading={5} className="marku-panel-title">
                         评论趋势
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      </Typography.Title>
+                      <Typography.Text
+                        className="marku-panel-subtitle"
+                        type="tertiary"
+                      >
                         每日新增评论与其中待审核的数量。
-                      </p>
+                      </Typography.Text>
                     </div>
-                    <MessageSquare className="size-4 text-slate-400" />
+                    <IconComment className="marku-panel-icon" />
                   </div>
-                  {commentsQuery.isPending ? (
-                    <Skeleton className="mt-5 h-56" />
-                  ) : commentsQuery.isError ? (
-                    <ErrorState
-                      error={commentsQuery.error}
-                      onRetry={() => commentsQuery.refetch()}
-                    />
-                  ) : (
-                    <div className="mt-4">
+                  <div className="marku-chart-panel marku-chart-panel-compact">
+                    {commentsQuery.isPending ? (
+                      <Skeleton className="marku-skeleton-fill" />
+                    ) : commentsQuery.isError ? (
+                      <ErrorState
+                        error={commentsQuery.error}
+                        onRetry={() => commentsQuery.refetch()}
+                      />
+                    ) : (
                       <TrendChart
                         height={230}
                         data={commentTrendData}
@@ -387,55 +375,45 @@ export function AnalyticsPage() {
                           },
                         ]}
                       />
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                </Card>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
-                      审核概况
-                    </h2>
-                    <CheckCircle2 className="size-4 text-emerald-500" />
+                <Card bodyStyle={{ padding: 24 }}>
+                  <div className="marku-section-heading">
+                    <IconTickCircle />
+                    <Typography.Title heading={5}>审核概况</Typography.Title>
                   </div>
                   {commentsQuery.isPending ? (
-                    <div className="mt-5 space-y-3">
+                    <div className="marku-ranking-loading">
                       {Array.from({ length: 4 }).map((_, index) => (
-                        <Skeleton key={index} className="h-8" />
+                        <Skeleton key={index} className="marku-skeleton-row" />
                       ))}
                     </div>
                   ) : (
                     <>
-                      <dl className="mt-4 space-y-3 text-xs">
-                        <div className="flex items-center justify-between">
-                          <dt className="text-slate-500 dark:text-slate-400">
-                            累计评论
-                          </dt>
-                          <dd className="font-semibold text-slate-900 dark:text-white">
-                            {formatNumber(commentStats?.total)}
-                          </dd>
+                      <dl className="marku-metric-list">
+                        <div>
+                          <dt>累计评论</dt>
+                          <dd>{formatNumber(commentStats?.total)}</dd>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <dt className="text-slate-500 dark:text-slate-400">
-                            已通过
-                          </dt>
-                          <dd className="font-semibold text-emerald-600 dark:text-emerald-400">
+                        <div>
+                          <dt>已通过</dt>
+                          <dd className="marku-text-success">
                             {formatNumber(commentStats?.approved)}
                           </dd>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <dt className="text-slate-500 dark:text-slate-400">
-                            待审核
-                          </dt>
-                          <dd className="font-semibold text-amber-600 dark:text-amber-400">
+                        <div>
+                          <dt>待审核</dt>
+                          <dd className="marku-text-warning">
                             {formatNumber(commentStats?.pending)}
                           </dd>
                         </div>
                       </dl>
-                      <div className="mt-5">
-                        <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div className="marku-progress">
+                        <div className="marku-progress-track">
                           <div
-                            className="h-full rounded-full bg-emerald-500"
+                            className="marku-progress-fill"
                             style={{
                               width: `${
                                 commentStats?.total
@@ -449,7 +427,7 @@ export function AnalyticsPage() {
                             }}
                           />
                         </div>
-                        <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <p>
                           公开率{' '}
                           {commentStats?.total
                             ? Math.round(
@@ -462,14 +440,14 @@ export function AnalyticsPage() {
                       </div>
                       <Link
                         to={`/comments?siteId=${selectedSite.id}&status=pending`}
-                        className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+                        className="marku-text-link marku-section-link"
                       >
                         处理待审核评论
-                        <MessageSquare className="size-3.5" />
+                        <IconComment size="extra-small" />
                       </Link>
                     </>
                   )}
-                </div>
+                </Card>
               </section>
             </>
           )}

@@ -1,4 +1,4 @@
-import { Moon, Sun } from 'lucide-react'
+import { IconMoon, IconSun } from '@douyinfe/semi-icons'
 
 import { Button } from '@/components/ui/button'
 import { useThemeStore } from '@/stores/theme'
@@ -17,9 +17,9 @@ export function ThemeToggle() {
       title={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
     >
       {theme === 'dark' ? (
-        <Sun className="size-4" />
+        <IconSun />
       ) : (
-        <Moon className="size-4" />
+        <IconMoon />
       )}
     </Button>
   )

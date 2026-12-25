@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react'
+import { IconAlertTriangle } from '@douyinfe/semi-icons'
 
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
@@ -54,17 +54,17 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="flex gap-4">
+      <div className="marku-confirm-content">
         <span
           className={
             destructive
-              ? 'flex size-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400'
-              : 'flex size-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400'
+              ? 'marku-confirm-icon marku-confirm-icon-danger'
+              : 'marku-confirm-icon'
           }
         >
-          <AlertTriangle className="size-5" />
+          <IconAlertTriangle size="large" />
         </span>
-        <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+        <p className="marku-confirm-description">
           {description}
         </p>
       </div>

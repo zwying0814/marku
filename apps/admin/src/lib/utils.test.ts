@@ -13,7 +13,9 @@ import {
 
 describe('utils', () => {
   it('merges conditional class names', () => {
-    expect(cn('px-2', undefined, 'px-4')).toBe('px-4')
+    expect(cn('demo-panel', undefined, 'demo-panel-flat')).toBe(
+      'demo-panel demo-panel-flat',
+    )
   })
 
   it('formats numbers for the admin UI', () => {

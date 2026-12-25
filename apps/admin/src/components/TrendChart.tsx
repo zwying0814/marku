@@ -34,7 +34,7 @@ export function TrendChart({
   dualAxis = false,
 }: TrendChartProps) {
   return (
-    <div style={{ height }} className="w-full">
+    <div style={{ height }} className="marku-chart">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
           data={data}
@@ -58,7 +58,7 @@ export function TrendChart({
           <CartesianGrid
             vertical={false}
             strokeDasharray="3 3"
-            className="stroke-slate-200 dark:stroke-slate-800"
+            className="marku-chart-grid"
           />
           <XAxis
             dataKey="date"
@@ -67,7 +67,7 @@ export function TrendChart({
             axisLine={false}
             minTickGap={28}
             tick={{ fontSize: 11, fill: 'currentColor' }}
-            className="text-slate-400 dark:text-slate-500"
+            className="marku-chart-axis"
           />
           <YAxis
             yAxisId="left"
@@ -75,7 +75,7 @@ export function TrendChart({
             axisLine={false}
             width={48}
             tick={{ fontSize: 11, fill: 'currentColor' }}
-            className="text-slate-400 dark:text-slate-500"
+            className="marku-chart-axis"
             tickFormatter={(value: number) => formatNumber(value)}
           />
           {dualAxis ? (
@@ -86,7 +86,7 @@ export function TrendChart({
               axisLine={false}
               width={40}
               tick={{ fontSize: 11, fill: 'currentColor' }}
-              className="text-slate-400 dark:text-slate-500"
+              className="marku-chart-axis"
               tickFormatter={(value: number) => formatNumber(value)}
             />
           ) : null}
@@ -99,8 +99,10 @@ export function TrendChart({
             ]}
             contentStyle={{
               borderRadius: 12,
-              border: '1px solid rgb(226 232 240)',
-              boxShadow: '0 12px 32px rgb(15 23 42 / 0.08)',
+              border: '1px solid var(--semi-color-border)',
+              background: 'var(--semi-color-bg-2)',
+              boxShadow: 'var(--semi-shadow-elevated)',
+              color: 'var(--semi-color-text-0)',
               fontSize: 12,
             }}
           />

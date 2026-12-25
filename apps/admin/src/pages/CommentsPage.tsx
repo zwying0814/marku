@@ -5,18 +5,29 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import {
-  Check,
-  ChevronRight,
-  Eye,
-  MessageSquare,
-  RotateCcw,
-  Search,
-  ShieldX,
-  Trash2,
-  X,
-} from 'lucide-react'
+  IconChevronRight,
+  IconClose,
+  IconComment,
+  IconEyeOpened,
+  IconRefresh,
+  IconSearch,
+  IconShield,
+  IconTick,
+  IconDelete,
+} from '@douyinfe/semi-icons'
+import {
+  Card,
+  Checkbox,
+  DatePicker,
+  Input,
+  Select,
+  Space,
+  Table,
+  Toast,
+  Typography,
+} from '@douyinfe/semi-ui'
+import type { ColumnProps } from '@douyinfe/semi-ui/lib/es/table'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
-import { toast } from 'react-hot-toast'
 import { Link, useSearchParams } from 'wouter'
 
 import { PageHeader } from '@/components/PageHeader'
@@ -26,7 +37,6 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
-import { Checkbox, Input, Select } from '@/components/ui/form'
 import { Pagination } from '@/components/ui/pagination'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { CommentDetailDrawer } from '@/features/comments/CommentDetailDrawer'
@@ -53,6 +63,13 @@ function readStatus(value: string | null): CommentStatus | '' {
   return statusValues.includes(value as CommentStatus)
     ? (value as CommentStatus)
     : ''
+}
+
+function formatDateValue(date: Date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 export function CommentsPage() {
@@ -135,8 +152,6 @@ export function CommentsPage() {
   const comments = commentsQuery.data?.items ?? []
   const total = commentsQuery.data?.total ?? 0
   const hasFilters = Boolean(status || deferredPath || deferredQ || from || to)
-  const allSelected =
-    comments.length > 0 && comments.every((item) => selectedIds.has(item.id))
 
   async function invalidateComments() {
     await Promise.all([
@@ -156,9 +171,9 @@ export function CommentsPage() {
     onSuccess: async (updated) => {
       await invalidateComments()
       setDetail((current) => (current?.id === updated.id ? updated : current))
-      toast.success(`评论已${commentStatusMeta[updated.status].label}`)
+      Toast.success(`评论已${commentStatusMeta[updated.status].label}`)
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
   const deleteMutation = useMutation({
@@ -167,9 +182,9 @@ export function CommentsPage() {
       await invalidateComments()
       if (detail && deleteTarget?.id === detail.id) setDetail(null)
       setDeleteTarget(null)
-      toast.success('评论已删除')
+      Toast.success('评论已删除')
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
   const bulkMutation = useMutation({
@@ -179,13 +194,13 @@ export function CommentsPage() {
       await invalidateComments()
       setSelectedIds(new Set())
       setBulkDeleteOpen(false)
-      toast.success(
+      Toast.success(
         action === 'delete'
           ? `已删除 ${result.updated} 条评论`
           : `已处理 ${result.updated} 条评论`,
       )
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
   function setStatusFilter(nextStatus: CommentStatus | '') {
@@ -231,42 +246,133 @@ export function CommentsPage() {
     })
   }
 
-  function toggleAll() {
-    setSelectedIds((current) => {
-      const next = new Set(current)
-      if (allSelected) {
-        for (const item of comments) next.delete(item.id)
-      } else {
-        for (const item of comments) next.add(item.id)
-      }
-      return next
-    })
-  }
+  const columns: ColumnProps<AdminComment>[] = [
+    {
+      title: '评论',
+      dataIndex: 'authorName',
+      width: 380,
+      render: (_, comment) => (
+        <div className="marku-comment-author-cell">
+          <Avatar src={comment.avatarUrl} name={comment.authorName} />
+          <div className="marku-comment-author-info">
+            <div className="marku-comment-author-line">
+              <span className="marku-comment-author-name">
+                {comment.authorName}
+              </span>
+              {comment.badgeName ? (
+                <Badge variant="info">{comment.badgeName}</Badge>
+              ) : null}
+              {comment.ipRegion ? (
+                <Badge variant="outline" className="marku-badge-fixed">
+                  {comment.ipRegion}
+                </Badge>
+              ) : null}
+            </div>
+            <p className="marku-comment-excerpt">
+              {truncate(comment.content, 100)}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: '页面',
+      dataIndex: 'path',
+      width: 200,
+      render: (_, comment) => (
+        <span
+          className="marku-code-text marku-comment-path"
+          title={comment.path}
+        >
+          {comment.path}
+        </span>
+      ),
+    },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      width: 100,
+      render: (_, comment) => (
+        <Badge variant={commentStatusMeta[comment.status].variant}>
+          {commentStatusMeta[comment.status].label}
+        </Badge>
+      ),
+    },
+    {
+      title: '时间',
+      dataIndex: 'createdAt',
+      width: 120,
+      render: (_, comment) => (
+        <Typography.Text type="tertiary" size="small">
+          {formatRelativeTime(comment.createdAt)}
+        </Typography.Text>
+      ),
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 120,
+      align: 'right',
+      onCell: () => ({
+        onClick: (event) => event.stopPropagation(),
+      }),
+      render: (_, comment) => (
+        <Space spacing={4}>
+          {comment.status !== 'approved' ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="通过评论"
+              title="通过"
+              disabled={quickUpdateMutation.isPending}
+              onClick={() =>
+                quickUpdateMutation.mutate({
+                  id: comment.id,
+                  nextStatus: 'approved',
+                })
+              }
+            >
+              <IconTick />
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="查看评论详情"
+            title="查看详情"
+            onClick={() => setDetail(comment)}
+          >
+            <IconEyeOpened />
+          </Button>
+        </Space>
+      ),
+    },
+  ]
 
   if (sitesQuery.isPending) {
     return (
-      <div className="space-y-6">
-        <div className="h-24 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
-        <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="marku-page-stack">
+        <div className="marku-loading-header" />
+        <Card bodyStyle={{ padding: 0 }}>
           <TableSkeleton rows={8} />
-        </div>
+        </Card>
       </div>
     )
   }
 
   if (sitesQuery.isError) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <Card bodyStyle={{ padding: 0 }}>
         <ErrorState
           error={sitesQuery.error}
           onRetry={() => sitesQuery.refetch()}
         />
-      </div>
+      </Card>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="marku-page-stack">
       <PageHeader
         eyebrow="Comments"
         title="评论管理"
@@ -274,166 +380,167 @@ export function CommentsPage() {
         actions={
           <>
             {(overviewQuery.data?.pendingComments ?? 0) > 0 ? (
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 onClick={() => setStatusFilter('pending')}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-medium text-amber-800 transition hover:bg-amber-100 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200"
               >
-                <MessageSquare className="size-4" />
+                <IconComment size="small" />
                 {overviewQuery.data?.pendingComments} 条待审核
-              </button>
+              </Button>
             ) : null}
           </>
         }
       />
 
       {!selectedSite ? (
-        <section className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <Card bodyStyle={{ padding: 0 }}>
           <EmptyState
-            icon={MessageSquare}
+            icon={IconComment}
             title="还没有可管理的站点"
             description="创建站点并接入评论后，评论会汇总在这里。"
             action={
               <Link
                 to="/sites?create=1"
-                className="inline-flex h-10 items-center rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-500"
+                className="marku-link-button"
               >
                 创建站点
               </Link>
             }
           />
-        </section>
+        </Card>
       ) : (
         <>
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="grid gap-3 lg:grid-cols-12">
-              <div className="lg:col-span-3">
-                <label
-                  htmlFor="comment-site"
-                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
-                >
+          <Card bodyStyle={{ padding: 16 }}>
+            <div className="marku-comment-filters">
+              <div className="marku-comment-filter marku-comment-filter-site">
+                <Typography.Text strong className="marku-filter-label">
                   站点
-                </label>
+                </Typography.Text>
                 <Select
                   id="comment-site"
+                  aria-label="站点"
+                  style={{ width: '100%' }}
                   value={siteId}
-                  onChange={(event) =>
-                    setSiteFilter(Number(event.target.value))
-                  }
-                >
-                  {sites.map((site) => (
-                    <option key={site.id} value={site.id}>
-                      {site.name}
-                    </option>
-                  ))}
-                </Select>
+                  optionList={sites.map((site) => ({
+                    label: site.name,
+                    value: site.id,
+                  }))}
+                  onChange={(value) => setSiteFilter(Number(value))}
+                />
               </div>
-              <div className="lg:col-span-2">
-                <label
-                  htmlFor="comment-status"
-                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
-                >
+              <div className="marku-comment-filter marku-comment-filter-status">
+                <Typography.Text strong className="marku-filter-label">
                   状态
-                </label>
+                </Typography.Text>
                 <Select
                   id="comment-status"
+                  aria-label="状态"
+                  style={{ width: '100%' }}
                   value={status}
-                  onChange={(event) =>
-                    setStatusFilter(event.target.value as CommentStatus | '')
+                  optionList={[
+                    { label: '全部状态', value: '' },
+                    ...statusValues.map((value) => ({
+                      label: commentStatusMeta[value].label,
+                      value,
+                    })),
+                  ]}
+                  onChange={(value) =>
+                    setStatusFilter(value as CommentStatus | '')
                   }
-                >
-                  <option value="">全部状态</option>
-                  {statusValues.map((value) => (
-                    <option key={value} value={value}>
-                      {commentStatusMeta[value].label}
-                    </option>
-                  ))}
-                </Select>
+                />
               </div>
-              <div className="lg:col-span-3">
-                <label
-                  htmlFor="comment-path"
-                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
-                >
+              <div className="marku-comment-filter marku-comment-filter-path">
+                <Typography.Text strong className="marku-filter-label">
                   页面路径
-                </label>
+                </Typography.Text>
                 <Input
                   id="comment-path"
+                  aria-label="页面路径"
                   value={path}
-                  onChange={(event) => setPath(event.target.value)}
+                  onChange={(value) => setPath(value)}
                   placeholder="/posts/hello"
-                  className="font-mono text-xs"
+                  className="marku-code-input"
                 />
               </div>
-              <div className="lg:col-span-4">
-                <label
-                  htmlFor="comment-search"
-                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
-                >
+              <div className="marku-comment-filter marku-comment-filter-query">
+                <Typography.Text strong className="marku-filter-label">
                   关键词
-                </label>
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                  <Input
-                    id="comment-search"
-                    value={q}
-                    onChange={(event) => setQ(event.target.value)}
-                    placeholder="作者、邮箱或内容"
-                    className="pl-9"
-                  />
-                </div>
+                </Typography.Text>
+                <Input
+                  id="comment-search"
+                  aria-label="关键词"
+                  value={q}
+                  prefix={<IconSearch />}
+                  onChange={(value) => setQ(value)}
+                  placeholder="作者、邮箱或内容"
+                />
               </div>
 
-              <div className="lg:col-span-3">
-                <label
-                  htmlFor="comment-from"
-                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+              <div className="marku-comment-filter marku-comment-filter-from">
+                <Typography.Text
+                  id="comment-from-label"
+                  strong
+                  className="marku-filter-label"
                 >
                   开始日期
-                </label>
-                <Input
-                  id="comment-from"
-                  type="date"
+                </Typography.Text>
+                <DatePicker
+                  aria-labelledby="comment-from-label"
+                  format="yyyy-MM-dd"
                   value={from}
-                  max={to || undefined}
-                  onChange={(event) => setFrom(event.target.value)}
+                  disabledDate={
+                    to
+                      ? (date) => Boolean(date && formatDateValue(date) > to)
+                      : undefined
+                  }
+                  onChange={(_, value) =>
+                    setFrom(typeof value === 'string' ? value : '')
+                  }
                 />
               </div>
-              <div className="lg:col-span-3">
-                <label
-                  htmlFor="comment-to"
-                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+              <div className="marku-comment-filter marku-comment-filter-to">
+                <Typography.Text
+                  id="comment-to-label"
+                  strong
+                  className="marku-filter-label"
                 >
                   结束日期
-                </label>
-                <Input
-                  id="comment-to"
-                  type="date"
+                </Typography.Text>
+                <DatePicker
+                  aria-labelledby="comment-to-label"
+                  format="yyyy-MM-dd"
                   value={to}
-                  min={from || undefined}
-                  onChange={(event) => setTo(event.target.value)}
+                  disabledDate={
+                    from
+                      ? (date) =>
+                          Boolean(date && formatDateValue(date) < from)
+                      : undefined
+                  }
+                  onChange={(_, value) =>
+                    setTo(typeof value === 'string' ? value : '')
+                  }
                 />
               </div>
-              <div className="flex items-end lg:col-span-3">
+              <div className="marku-comment-filter marku-comment-filter-actions">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={clearFilters}
                   disabled={!hasFilters}
-                  className="w-full"
+                  block
                 >
-                  <RotateCcw className="size-4" />
+                  <IconRefresh size="small" />
                   重置筛选
                 </Button>
               </div>
             </div>
-          </section>
+          </Card>
 
           {selectedIds.size > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 dark:border-indigo-500/20 dark:bg-indigo-500/10">
-              <span className="mr-2 text-xs font-semibold text-indigo-900 dark:text-indigo-100">
+            <div className="marku-bulk-bar">
+              <Typography.Text strong>
                 已选择 {selectedIds.size} 条
-              </span>
+              </Typography.Text>
               <Button
                 type="button"
                 size="sm"
@@ -443,7 +550,7 @@ export function CommentsPage() {
                 }
                 onClick={() => bulkMutation.mutate('approve')}
               >
-                <Check className="size-3.5" />
+                <IconTick size="small" />
                 批量通过
               </Button>
               <Button
@@ -455,7 +562,7 @@ export function CommentsPage() {
                 }
                 onClick={() => bulkMutation.mutate('reject')}
               >
-                <X className="size-3.5" />
+                <IconClose size="small" />
                 批量拒绝
               </Button>
               <Button
@@ -467,30 +574,34 @@ export function CommentsPage() {
                 }
                 onClick={() => bulkMutation.mutate('spam')}
               >
-                <ShieldX className="size-3.5" />
+                <IconShield size="small" />
                 标记垃圾
               </Button>
               <Button
                 type="button"
                 size="sm"
                 variant="danger"
-                className="ml-auto"
+                className="marku-action-end"
                 onClick={() => setBulkDeleteOpen(true)}
               >
-                <Trash2 className="size-3.5" />
+                <IconDelete size="small" />
                 批量删除
               </Button>
             </div>
           ) : null}
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+          <Card bodyStyle={{ padding: 0 }}>
+            <div className="marku-panel-header marku-panel-header-compact">
+              <Typography.Text type="secondary" size="small">
                 共 {total} 条评论
-              </p>
-              <p className="hidden text-[11px] text-slate-400 sm:block">
+              </Typography.Text>
+              <Typography.Text
+                className="marku-desktop-hint"
+                type="tertiary"
+                size="small"
+              >
                 点击行查看完整内容与回复
-              </p>
+              </Typography.Text>
             </div>
 
             {commentsQuery.isPending ? (
@@ -502,7 +613,7 @@ export function CommentsPage() {
               />
             ) : comments.length === 0 ? (
               <EmptyState
-                icon={hasFilters ? Search : MessageSquare}
+                icon={hasFilters ? IconSearch : IconComment}
                 title={hasFilters ? '没有匹配的评论' : '暂无评论'}
                 description={
                   hasFilters
@@ -523,158 +634,62 @@ export function CommentsPage() {
               />
             ) : (
               <>
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:text-slate-500">
-                        <th className="w-12 px-5 py-3">
-                          <Checkbox
-                            checked={allSelected}
-                            onChange={toggleAll}
-                            aria-label="选择当前页全部评论"
-                          />
-                        </th>
-                        <th className="px-3 py-3 font-semibold">评论</th>
-                        <th className="px-3 py-3 font-semibold">页面</th>
-                        <th className="px-3 py-3 font-semibold">状态</th>
-                        <th className="px-3 py-3 font-semibold">时间</th>
-                        <th className="px-5 py-3 text-right font-semibold">
-                          操作
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {comments.map((comment) => (
-                        <tr
-                          key={comment.id}
-                          tabIndex={0}
-                          onClick={() => setDetail(comment)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.preventDefault()
-                              setDetail(comment)
-                            }
-                          }}
-                          className={cn(
-                            'cursor-pointer transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40',
-                            selectedIds.has(comment.id) &&
-                              'bg-indigo-50/50 dark:bg-indigo-500/5',
-                          )}
-                        >
-                          <td
-                            className="px-5 py-4"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            <Checkbox
-                              checked={selectedIds.has(comment.id)}
-                              onChange={() => toggleSelected(comment.id)}
-                              aria-label={`选择 ${comment.authorName} 的评论`}
-                            />
-                          </td>
-                          <td className="max-w-sm px-3 py-4">
-                            <div className="flex items-start gap-3">
-                              <Avatar
-                                src={comment.avatarUrl}
-                                name={comment.authorName}
-                              />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                                    {comment.authorName}
-                                  </span>
-                                  {comment.isAdmin ? (
-                                    <Badge variant="info">管理员</Badge>
-                                  ) : null}
-                                  {comment.ipRegion ? (
-                                    <Badge
-                                      variant="outline"
-                                      className="shrink-0"
-                                    >
-                                      {comment.ipRegion}
-                                    </Badge>
-                                  ) : null}
-                                </div>
-                                <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                                  {truncate(comment.content, 100)}
-                                </p>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="max-w-48 px-3 py-4">
-                            <span
-                              className="block truncate font-mono text-[11px] text-slate-500 dark:text-slate-400"
-                              title={comment.path}
-                            >
-                              {comment.path}
-                            </span>
-                          </td>
-                          <td className="px-3 py-4">
-                            <Badge
-                              variant={
-                                commentStatusMeta[comment.status].variant
-                              }
-                            >
-                              {commentStatusMeta[comment.status].label}
-                            </Badge>
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-4 text-xs text-slate-500 dark:text-slate-400">
-                            {formatRelativeTime(comment.createdAt)}
-                          </td>
-                          <td
-                            className="px-5 py-4"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            <div className="flex items-center justify-end gap-1">
-                              {comment.status !== 'approved' ? (
-                                <button
-                                  type="button"
-                                  aria-label="通过评论"
-                                  title="通过"
-                                  disabled={quickUpdateMutation.isPending}
-                                  onClick={() =>
-                                    quickUpdateMutation.mutate({
-                                      id: comment.id,
-                                      nextStatus: 'approved',
-                                    })
-                                  }
-                                  className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400"
-                                >
-                                  <Check className="size-4" />
-                                </button>
-                              ) : null}
-                              <button
-                                type="button"
-                                aria-label="查看评论详情"
-                                title="查看详情"
-                                onClick={() => setDetail(comment)}
-                                className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
-                              >
-                                <Eye className="size-4" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="marku-table-desktop">
+                  <Table<AdminComment>
+                    columns={columns}
+                    dataSource={comments}
+                    rowKey="id"
+                    pagination={false}
+                    size="middle"
+                    rowSelection={{
+                      selectedRowKeys: Array.from(selectedIds),
+                      width: 48,
+                      getCheckboxProps: (comment) => ({
+                        'aria-label': `选择 ${comment.authorName} 的评论`,
+                      }),
+                      onCell: () => ({
+                        onClick: (event) => event.stopPropagation(),
+                      }),
+                      onChange: (selectedRowKeys) =>
+                        setSelectedIds(
+                          new Set((selectedRowKeys ?? []).map(Number)),
+                        ),
+                    }}
+                    onRow={(comment) => ({
+                      tabIndex: 0,
+                      onClick: () => {
+                        if (comment) setDetail(comment)
+                      },
+                      onKeyDown: (event) => {
+                        if (
+                          comment &&
+                          event.target === event.currentTarget &&
+                          (event.key === 'Enter' || event.key === ' ')
+                        ) {
+                          event.preventDefault()
+                          setDetail(comment)
+                        }
+                      },
+                    })}
+                  />
                 </div>
 
-                <div className="divide-y divide-slate-100 md:hidden dark:divide-slate-800">
+                <div className="marku-comment-card-list">
                   {comments.map((comment) => (
                     <div
                       key={comment.id}
                       className={cn(
-                        'p-4',
+                        'marku-comment-card',
                         selectedIds.has(comment.id) &&
-                          'bg-indigo-50/50 dark:bg-indigo-500/5',
+                          'marku-comment-card-selected',
                       )}
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="marku-comment-card-row">
                         <Checkbox
                           checked={selectedIds.has(comment.id)}
                           onChange={() => toggleSelected(comment.id)}
                           aria-label={`选择 ${comment.authorName} 的评论`}
-                          className="mt-1"
+                          className="marku-comment-checkbox"
                         />
                         <Avatar
                           src={comment.avatarUrl}
@@ -682,11 +697,11 @@ export function CommentsPage() {
                         />
                         <button
                           type="button"
-                          className="min-w-0 flex-1 text-left"
+                          className="marku-comment-card-button"
                           onClick={() => setDetail(comment)}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                          <div className="marku-comment-card-head">
+                            <span className="marku-comment-author-name">
                               {comment.authorName}
                             </span>
                             <Badge
@@ -697,24 +712,24 @@ export function CommentsPage() {
                               {commentStatusMeta[comment.status].label}
                             </Badge>
                           </div>
-                          <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                          <p className="marku-comment-excerpt">
                             {truncate(comment.content, 120)}
                           </p>
-                          <div className="mt-2 flex items-center gap-2">
-                            <p className="min-w-0 flex-1 truncate font-mono text-[10px] text-slate-400">
+                          <div className="marku-comment-card-meta">
+                            <p className="marku-code-text marku-comment-card-path">
                               {comment.path}
                             </p>
                             {comment.ipRegion ? (
                               <Badge
                                 variant="outline"
-                                className="shrink-0"
+                                className="marku-badge-fixed"
                               >
                                 {comment.ipRegion}
                               </Badge>
                             ) : null}
                           </div>
                         </button>
-                        <ChevronRight className="mt-1 size-4 shrink-0 text-slate-300" />
+                        <IconChevronRight className="marku-comment-card-chevron" />
                       </div>
                     </div>
                   ))}
@@ -728,7 +743,7 @@ export function CommentsPage() {
                 />
               </>
             )}
-          </section>
+          </Card>
         </>
       )}
 

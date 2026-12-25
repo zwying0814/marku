@@ -1,6 +1,6 @@
-import { Check, Copy } from 'lucide-react'
+import { IconCopy, IconTick } from '@douyinfe/semi-icons'
+import { Toast } from '@douyinfe/semi-ui'
 import { useState } from 'react'
-import { toast } from 'react-hot-toast'
 
 import { Button, type ButtonProps } from '@/components/ui/button'
 
@@ -24,10 +24,10 @@ export function CopyButton({
     try {
       await navigator.clipboard.writeText(value)
       setCopied(true)
-      toast.success('已复制到剪贴板')
+      Toast.success('已复制到剪贴板')
       window.setTimeout(() => setCopied(false), 1600)
     } catch {
-      toast.error('复制失败，请手动选择文本复制')
+      Toast.error('复制失败，请手动选择文本复制')
     }
   }
 
@@ -40,7 +40,7 @@ export function CopyButton({
       aria-label={label}
       {...props}
     >
-      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+      {copied ? <IconTick size="small" /> : <IconCopy size="small" />}
       {showLabel ? (copied ? '已复制' : label) : null}
     </Button>
   )

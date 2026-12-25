@@ -1,21 +1,28 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Activity,
-  ArrowLeft,
-  BarChart3,
-  Eye,
-  Globe2,
-  Heart,
-  KeyRound,
-  MessageSquare,
-  Pencil,
-  Power,
-  RefreshCw,
-  ShieldOff,
-  Trash2,
-} from 'lucide-react'
+  IconActivity,
+  IconArrowLeft,
+  IconComment,
+  IconDelete,
+  IconEdit,
+  IconEyeOpened,
+  IconGlobe,
+  IconHistogram,
+  IconKey,
+  IconLikeHeart,
+  IconPause,
+  IconPlay,
+  IconRefresh,
+  IconShield,
+} from '@douyinfe/semi-icons'
+import {
+  Banner,
+  Card,
+  Descriptions,
+  Toast,
+  Typography,
+} from '@douyinfe/semi-ui'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'react-hot-toast'
 import { Link, useLocation, useParams } from 'wouter'
 
 import { StatCard } from '@/components/StatCard'
@@ -33,7 +40,6 @@ import { adminApi } from '@/lib/admin-api'
 import { moderationMeta, siteStatusMeta } from '@/lib/constants'
 import { queryKeys } from '@/lib/query-keys'
 import {
-  cn,
   extractErrorMessage,
   formatCompact,
   formatDate,
@@ -98,19 +104,19 @@ export function SiteDetailPage() {
     onSuccess: async (site) => {
       queryClient.setQueryData(queryKeys.site(siteId), site)
       await invalidateSite()
-      toast.success(site.status === 'active' ? '站点已启用' : '站点已停用')
+      Toast.success(site.status === 'active' ? '站点已启用' : '站点已停用')
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
   const deleteMutation = useMutation({
     mutationFn: () => adminApi.deleteSite(siteId),
     onSuccess: async () => {
       await invalidateSite()
-      toast.success('站点已删除')
+      Toast.success('站点已删除')
       navigate('/sites', { replace: true })
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
   const rotateMutation = useMutation({
@@ -120,9 +126,9 @@ export function SiteDetailPage() {
       await invalidateSite()
       setRotateOpen(false)
       setKeySite(site)
-      toast.success('Site Key 已轮换，旧 Key 已立即失效')
+      Toast.success('Site Key 已轮换，旧 Key 已立即失效')
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
   const revokeMutation = useMutation({
@@ -130,49 +136,46 @@ export function SiteDetailPage() {
     onSuccess: async () => {
       await invalidateSite()
       setRevokeOpen(false)
-      toast.success('Site Key 已吊销')
+      Toast.success('Site Key 已吊销')
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
   if (!validId) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <Card bodyStyle={{ padding: 0 }}>
         <ErrorState error={new Error('无效的站点 ID')} />
-      </div>
+      </Card>
     )
   }
 
   if (siteQuery.isPending) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-24 rounded-2xl" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="marku-page-stack">
+        <Skeleton className="marku-skeleton-hero" />
+        <div className="marku-stat-grid">
           {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-36 rounded-2xl" />
+            <Skeleton key={index} className="marku-stat-skeleton" />
           ))}
         </div>
-        <Skeleton className="h-80 rounded-2xl" />
+        <Skeleton className="marku-skeleton-chart-sm" />
       </div>
     )
   }
 
   if (siteQuery.isError) {
     return (
-      <div className="space-y-4">
-        <Link
-          to="/sites"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-        >
-          <ArrowLeft className="size-4" />
+      <div className="marku-page-stack">
+        <Link to="/sites" className="marku-back-link">
+          <IconArrowLeft size="small" />
           返回站点列表
         </Link>
-        <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <Card bodyStyle={{ padding: 0 }}>
           <ErrorState
             error={siteQuery.error}
             onRetry={() => siteQuery.refetch()}
           />
-        </div>
+        </Card>
       </div>
     )
   }
@@ -188,110 +191,102 @@ export function SiteDetailPage() {
       uniqueViews: Number(point.uniqueViews),
       likes: Number(likeByDate.get(point.date)?.likes ?? 0),
     })) ?? []
+  const StatusIcon = site.status === 'active' ? IconPause : IconPlay
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link
-          to="/sites"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-        >
-          <ArrowLeft className="size-4" />
-          返回站点列表
-        </Link>
-      </div>
+    <div className="marku-page-stack">
+      <Link to="/sites" className="marku-back-link">
+        <IconArrowLeft size="small" />
+        返回站点列表
+      </Link>
 
-      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
-              <Globe2 className="size-5" />
+      <header className="marku-detail-header">
+        <div className="marku-detail-heading">
+          <span className="marku-detail-icon">
+            <IconGlobe size="large" />
+          </span>
+          <div className="marku-detail-copy">
+            <div className="marku-detail-title-row">
+              <Typography.Title heading={2} className="marku-page-title">
+                {site.name}
+              </Typography.Title>
+              <Badge variant={siteStatusMeta[site.status].variant}>
+                {siteStatusMeta[site.status].label}
+              </Badge>
+            </div>
+            <span className="marku-detail-slug">
+              {site.domain || '未填写主域名'} · /{site.slug}
             </span>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-              {site.name}
-            </h1>
-            <Badge variant={siteStatusMeta[site.status].variant}>
-              {siteStatusMeta[site.status].label}
-            </Badge>
           </div>
-          <p className="mt-2 font-mono text-xs text-slate-500 dark:text-slate-400">
-            {site.domain || '未填写主域名'} · /{site.slug}
-          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={`/comments?siteId=${site.id}`}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+        <div className="marku-detail-actions">
+          <Button
+            variant="outline"
+            onClick={() => navigate(`/comments?siteId=${site.id}`)}
           >
-            <MessageSquare className="size-4" />
+            <IconComment size="small" />
             审核评论
-          </Link>
-          <Button type="button" onClick={() => setEditOpen(true)}>
-            <Pencil className="size-4" />
+          </Button>
+          <Button onClick={() => setEditOpen(true)}>
+            <IconEdit size="small" />
             编辑站点
           </Button>
         </div>
-      </div>
+      </header>
 
       {site.status === 'disabled' ? (
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 sm:flex-row sm:items-center dark:border-rose-500/20 dark:bg-rose-500/10">
-          <div className="flex items-center gap-3">
-            <ShieldOff className="size-5 text-rose-600 dark:text-rose-400" />
-            <div>
-              <p className="text-sm font-semibold text-rose-900 dark:text-rose-100">
-                站点已停用
-              </p>
-              <p className="mt-0.5 text-xs text-rose-700 dark:text-rose-300">
-                所有公共 API 请求都会被拒绝，重新启用后恢复。
-              </p>
-            </div>
-          </div>
+        <div className="marku-disabled-banner">
+          <Banner
+            type="danger"
+            bordered
+            fullMode={false}
+            closeIcon={null}
+            icon={<IconShield />}
+            title="站点已停用"
+            description="所有公共 API 请求都会被拒绝，重新启用后恢复。"
+          />
           <Button
-            type="button"
             variant="outline"
             size="sm"
             loading={toggleStatusMutation.isPending}
             onClick={() => toggleStatusMutation.mutate('active')}
           >
-            <Power className="size-3.5" />
+            <IconPlay size="small" />
             重新启用
           </Button>
         </div>
       ) : null}
 
-      <section className="flex flex-wrap items-center justify-between gap-3">
+      <section className="marku-section-bar">
         <div>
-          <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+          <Typography.Title heading={5} className="marku-panel-title">
             核心指标
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          </Typography.Title>
+          <Typography.Text className="marku-panel-subtitle" type="tertiary">
             点赞与浏览量为累计值，趋势由右侧时间范围控制。
-          </p>
+          </Typography.Text>
         </div>
         <RangeSwitcher value={range} onChange={setRange} />
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="marku-stat-grid">
         <StatCard
           label="累计浏览量"
           value={formatCompact(stats?.totalViews)}
           hint={`独立访客 ${formatNumber(stats?.totalUniqueViews)}`}
-          icon={Eye}
-          accent="sky"
+          icon={IconEyeOpened}
         />
         <StatCard
           label="累计点赞"
           value={formatCompact(likes?.totalLikes)}
           hint="所有页面合计"
-          icon={Heart}
-          accent="rose"
+          icon={IconLikeHeart}
         />
         <StatCard
           label="待审核评论"
           value={formatNumber(pendingQuery.data?.total)}
           hint="需要管理员处理"
-          icon={MessageSquare}
-          accent="amber"
+          icon={IconComment}
         />
         <StatCard
           label="评论审核模式"
@@ -301,33 +296,32 @@ export function SiteDetailPage() {
               ? '新评论需人工通过'
               : '新评论自动公开'
           }
-          icon={Activity}
-          accent="emerald"
+          icon={IconActivity}
         />
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-[1.45fr_0.55fr]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between gap-3">
+      <section className="marku-site-detail-grid">
+        <Card bodyStyle={{ padding: 0 }}>
+          <div className="marku-panel-header">
             <div>
-              <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+              <Typography.Title heading={5} className="marku-panel-title">
                 互动趋势
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              </Typography.Title>
+              <Typography.Text className="marku-panel-subtitle" type="tertiary">
                 浏览量、独立访客与点赞的每日变化。
-              </p>
+              </Typography.Text>
             </div>
-            <BarChart3 className="size-4 text-slate-400" />
+            <IconHistogram className="marku-panel-icon" />
           </div>
-          {statsQuery.isPending ? (
-            <Skeleton className="mt-5 h-64" />
-          ) : statsQuery.isError ? (
-            <ErrorState
-              error={statsQuery.error}
-              onRetry={() => statsQuery.refetch()}
-            />
-          ) : (
-            <div className="mt-4">
+          <div className="marku-chart-panel">
+            {statsQuery.isPending ? (
+              <Skeleton className="marku-skeleton-fill" />
+            ) : statsQuery.isError ? (
+              <ErrorState
+                error={statsQuery.error}
+                onRetry={() => statsQuery.refetch()}
+              />
+            ) : (
               <TrendChart
                 data={trendData}
                 dualAxis
@@ -353,51 +347,42 @@ export function SiteDetailPage() {
                   },
                 ]}
               />
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        </Card>
 
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+        <div className="marku-detail-side">
+          <Card bodyStyle={{ padding: 24 }}>
+            <Typography.Title heading={5} className="marku-panel-title">
               站点信息
-            </h2>
-            <dl className="mt-4 space-y-3.5 text-xs">
-              <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500 dark:text-slate-400">Slug</dt>
-                <dd className="font-mono text-slate-800 dark:text-slate-200">
-                  {site.slug}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500 dark:text-slate-400">Site Key</dt>
-                <dd className="font-mono text-slate-800 dark:text-slate-200">
-                  {site.siteKeyPrefix ? `${site.siteKeyPrefix}…` : '已吊销'}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500 dark:text-slate-400">创建时间</dt>
-                <dd className="text-slate-800 dark:text-slate-200">
-                  {formatDate(site.createdAt)}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500 dark:text-slate-400">最近更新</dt>
-                <dd className="text-slate-800 dark:text-slate-200">
-                  {formatDate(site.updatedAt, true)}
-                </dd>
-              </div>
-            </dl>
-            <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            </Typography.Title>
+            <Descriptions
+              className="marku-detail-descriptions"
+              data={[
+                { key: 'Slug', value: site.slug },
+                {
+                  key: 'Site Key',
+                  value: site.siteKeyPrefix
+                    ? `${site.siteKeyPrefix}…`
+                    : '已吊销',
+                },
+                { key: '创建时间', value: formatDate(site.createdAt) },
+                {
+                  key: '最近更新',
+                  value: formatDate(site.updatedAt, true),
+                },
+              ]}
+            />
+            <div className="marku-origin-section">
+              <Typography.Text type="tertiary" size="small">
                 允许来源
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              </Typography.Text>
+              <div className="marku-origin-tags">
                 {site.allowedOrigins.length === 0 ? (
                   <Badge variant="warning">未限制（建议配置正式域名）</Badge>
                 ) : (
                   site.allowedOrigins.map((origin) => (
-                    <Badge key={origin} variant="outline" className="font-mono">
+                    <Badge key={origin} variant="outline" className="marku-code-font">
                       {origin}
                     </Badge>
                   ))
@@ -406,107 +391,86 @@ export function SiteDetailPage() {
             </div>
             <Link
               to={`/analytics?siteId=${site.id}`}
-              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+              className="marku-text-link marku-section-link"
             >
               查看完整数据
-              <BarChart3 className="size-3.5" />
+              <IconHistogram size="extra-small" />
             </Link>
-          </div>
+          </Card>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+          <Card bodyStyle={{ padding: 24 }}>
+            <Typography.Title heading={5} className="marku-panel-title">
               热门页面
-            </h2>
-            <div className="mt-3 space-y-2.5">
+            </Typography.Title>
+            <div className="marku-popular-pages">
               {stats?.topPages.length ? (
                 stats.topPages.slice(0, 5).map((page) => (
-                  <div
-                    key={page.path}
-                    className="flex items-center justify-between gap-3 text-xs"
-                  >
-                    <span
-                      className="min-w-0 truncate font-mono text-slate-600 dark:text-slate-300"
-                      title={page.path}
-                    >
-                      {page.path}
-                    </span>
-                    <span className="shrink-0 font-semibold text-slate-900 dark:text-white">
-                      {formatNumber(page.views)}
-                    </span>
+                  <div key={page.path}>
+                    <span title={page.path}>{page.path}</span>
+                    <strong>{formatNumber(page.views)}</strong>
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <Typography.Text type="tertiary" size="small">
                   还没有浏览量数据。
-                </p>
+                </Typography.Text>
               )}
             </div>
-          </div>
+          </Card>
         </div>
       </section>
 
       <IntegrationSnippets site={site} />
 
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-          <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
-            站点操作
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Key 管理与站点生命周期操作。
-          </p>
+      <Card bodyStyle={{ padding: 0 }}>
+        <div className="marku-panel-header">
+          <div>
+            <Typography.Title heading={5} className="marku-panel-title">
+              站点操作
+            </Typography.Title>
+            <Typography.Text className="marku-panel-subtitle" type="tertiary">
+              Key 管理与站点生命周期操作。
+            </Typography.Text>
+          </div>
         </div>
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
-          <div className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
+        <div className="marku-operation-list">
+          <div className="marku-operation-row">
             <div>
-              <p className="text-sm font-medium text-slate-900 dark:text-white">
-                轮换 Site Key
-              </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                生成新的完整 Key，旧 Key 立即失效，适合密钥泄露后处理。
-              </p>
+              <strong>轮换 Site Key</strong>
+              <p>生成新的完整 Key，旧 Key 立即失效，适合密钥泄露后处理。</p>
             </div>
             <Button
-              type="button"
               variant="outline"
               size="sm"
               onClick={() => setRotateOpen(true)}
             >
-              <RefreshCw className="size-3.5" />
+              <IconRefresh size="small" />
               轮换 Key
             </Button>
           </div>
-          <div className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
+          <div className="marku-operation-row">
             <div>
-              <p className="text-sm font-medium text-slate-900 dark:text-white">
-                吊销 Site Key
-              </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                立即阻止该站点的所有公共 API 调用；可稍后重新轮换恢复。
-              </p>
+              <strong>吊销 Site Key</strong>
+              <p>立即阻止该站点的所有公共 API 调用；可稍后重新轮换恢复。</p>
             </div>
             <Button
-              type="button"
               variant="outline"
               size="sm"
               disabled={!site.siteKeyPrefix}
               onClick={() => setRevokeOpen(true)}
             >
-              <KeyRound className="size-3.5" />
+              <IconKey size="small" />
               吊销 Key
             </Button>
           </div>
-          <div className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
+          <div className="marku-operation-row">
             <div>
-              <p className="text-sm font-medium text-slate-900 dark:text-white">
+              <strong>
                 {site.status === 'active' ? '停用站点' : '启用站点'}
-              </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                停用会保留全部数据，随时可以重新启用。
-              </p>
+              </strong>
+              <p>停用会保留全部数据，随时可以重新启用。</p>
             </div>
             <Button
-              type="button"
               variant="outline"
               size="sm"
               loading={toggleStatusMutation.isPending}
@@ -516,36 +480,26 @@ export function SiteDetailPage() {
                 )
               }
             >
-              <Power className="size-3.5" />
+              <StatusIcon size="small" />
               {site.status === 'active' ? '停用' : '启用'}
             </Button>
           </div>
-          <div
-            className={cn(
-              'flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center',
-              'bg-rose-50/40 dark:bg-rose-500/5',
-            )}
-          >
+          <div className="marku-operation-row marku-operation-row-danger">
             <div>
-              <p className="text-sm font-medium text-rose-700 dark:text-rose-300">
-                删除站点
-              </p>
-              <p className="mt-1 text-xs text-rose-600/80 dark:text-rose-400/80">
-                软删除后站点将从管理后台移除，历史数据不会立即物理清除。
-              </p>
+              <strong>删除站点</strong>
+              <p>软删除后站点将从管理后台移除，历史数据不会立即物理清除。</p>
             </div>
             <Button
-              type="button"
               variant="danger"
               size="sm"
               onClick={() => setDeleteOpen(true)}
             >
-              <Trash2 className="size-3.5" />
+              <IconDelete size="small" />
               删除站点
             </Button>
           </div>
         </div>
-      </section>
+      </Card>
 
       <EditSiteDialog
         site={site}

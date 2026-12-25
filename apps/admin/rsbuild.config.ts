@@ -1,14 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
-import { pluginTailwindcss } from '@rsbuild/plugin-tailwindcss'
 
 const packageJson = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as { version: string }
 
 export default defineConfig({
-  plugins: [pluginReact(), pluginTailwindcss()],
+  plugins: [pluginReact()],
   html: {
     template: './index.html',
   },

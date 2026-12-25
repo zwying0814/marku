@@ -1,21 +1,27 @@
-import { useQuery } from '@tanstack/react-query'
 import {
-  ArrowRight,
-  ArrowUpRight,
-  Eye,
-  Globe2,
-  Heart,
-  MessageSquare,
-  Plus,
-  Sparkles,
-} from 'lucide-react'
+  IconArrowRight,
+  IconArrowUpRight,
+  IconComment,
+  IconEyeOpened,
+  IconGlobe,
+  IconLikeHeart,
+  IconPlus,
+  IconStar,
+} from '@douyinfe/semi-icons'
+import {
+  Banner,
+  Card,
+  Typography,
+} from '@douyinfe/semi-ui'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'wouter'
+import { Link, useLocation } from 'wouter'
 
 import { PageHeader } from '@/components/PageHeader'
 import { StatCard } from '@/components/StatCard'
 import { TrendChart } from '@/components/TrendChart'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { RangeSwitcher } from '@/components/ui/range-switcher'
@@ -28,6 +34,7 @@ import type { RangeKey } from '@/types/api'
 
 export function DashboardPage() {
   const [range, setRange] = useState<RangeKey>('7d')
+  const [, navigate] = useLocation()
 
   const overviewQuery = useQuery({
     queryKey: queryKeys.overview(range),
@@ -48,7 +55,7 @@ export function DashboardPage() {
     })) ?? []
 
   return (
-    <div className="space-y-6">
+    <div className="marku-page-stack">
       <PageHeader
         eyebrow="Overview"
         title="工作台概览"
@@ -56,101 +63,88 @@ export function DashboardPage() {
         actions={
           <>
             <RangeSwitcher value={range} onChange={setRange} />
-            <Link
-              to="/sites?create=1"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500"
-            >
-              <Plus className="size-4" />
+            <Button onClick={() => navigate('/sites?create=1')}>
+              <IconPlus size="small" />
               新建站点
-            </Link>
+            </Button>
           </>
         }
       />
 
       {overviewQuery.isPending ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="marku-stat-grid">
           {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-36 rounded-2xl" />
+            <Skeleton key={index} className="marku-stat-skeleton" />
           ))}
         </div>
       ) : overviewQuery.isError ? (
-        <section className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <Card bodyStyle={{ padding: 0 }}>
           <ErrorState
             error={overviewQuery.error}
             onRetry={() => overviewQuery.refetch()}
           />
-        </section>
+        </Card>
       ) : (
         <>
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="marku-stat-grid">
             <StatCard
               label="站点"
               value={formatNumber(overview?.sites)}
               hint={`${sites.filter((site) => site.status === 'active').length} 个运行中`}
-              icon={Globe2}
-              accent="indigo"
+              icon={IconGlobe}
             />
             <StatCard
               label="评论"
               value={formatNumber(overview?.comments)}
               hint={`${formatNumber(overview?.pendingComments)} 条待审核`}
-              icon={MessageSquare}
-              accent="amber"
+              icon={IconComment}
             />
             <StatCard
               label="浏览量"
               value={formatCompact(overview?.views)}
               hint="所有站点累计"
-              icon={Eye}
-              accent="sky"
+              icon={IconEyeOpened}
             />
             <StatCard
               label="点赞"
               value={formatCompact(overview?.likes)}
               hint="所有站点累计"
-              icon={Heart}
-              accent="rose"
+              icon={IconLikeHeart}
             />
           </section>
 
           {(overview?.pendingComments ?? 0) > 0 ? (
-            <Link
-              to="/comments?status=pending"
-              className="group flex items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 transition hover:border-amber-300 hover:bg-amber-100/70 dark:border-amber-500/20 dark:bg-amber-500/10 dark:hover:bg-amber-500/15"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex size-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                  <MessageSquare className="size-4" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
-                    {overview?.pendingComments} 条评论等待审核
-                  </p>
-                  <p className="mt-0.5 text-xs text-amber-700/80 dark:text-amber-300/70">
-                    及时处理可以让读者看到最新讨论。
-                  </p>
-                </div>
-              </div>
-              <ArrowRight className="size-4 text-amber-600 transition group-hover:translate-x-0.5 dark:text-amber-400" />
+            <Link href="/comments?status=pending" className="marku-link-block">
+              <Banner
+                type="warning"
+                fullMode={false}
+                bordered
+                closeIcon={null}
+                title={`${overview?.pendingComments} 条评论等待审核`}
+                description="及时处理可以让读者看到最新讨论。点击前往审核队列。"
+              />
             </Link>
           ) : null}
 
-          <section className="grid gap-6 xl:grid-cols-[1.45fr_0.55fr]">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+          <section className="marku-dashboard-grid">
+            <Card bodyStyle={{ padding: 0 }}>
+              <div className="marku-panel-header">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+                  <Typography.Title heading={5} className="marku-panel-title">
                     全局互动趋势
-                  </h2>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  </Typography.Title>
+                  <Typography.Text
+                    className="marku-panel-subtitle"
+                    type="tertiary"
+                  >
                     浏览量来自左侧坐标轴，点赞数来自右侧。
-                  </p>
+                  </Typography.Text>
                 </div>
                 <Badge variant="info">
                   {range === '7d' ? '近 7 天' : '近 30 天'}
                 </Badge>
               </div>
-              <div className="mt-4">
+              <div className="marku-chart-wrap">
                 <TrendChart
                   data={trendData}
                   dualAxis
@@ -171,44 +165,41 @@ export function DashboardPage() {
                   ]}
                 />
               </div>
-            </div>
+            </Card>
 
-            <div className="flex flex-col gap-4">
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 p-5 text-white shadow-lg shadow-indigo-500/10">
-                <div className="absolute -right-8 -top-8 size-28 rounded-full bg-white/10 blur-2xl" />
-                <Sparkles className="size-5 text-indigo-200" />
-                <h3 className="mt-4 text-base font-semibold">接入一个新博客</h3>
-                <p className="mt-1.5 text-xs leading-6 text-indigo-100/80">
+            <div className="marku-dashboard-side">
+              <Card
+                className="marku-onboarding-card"
+                bodyStyle={{ padding: 24 }}
+              >
+                <IconStar size="large" />
+                <Typography.Title heading={5}>接入一个新博客</Typography.Title>
+                <Typography.Paragraph>
                   创建站点、复制 Site Key，然后用公共 API
                   读取评论、浏览量和点赞。
-                </p>
-                <Link
-                  to="/sites?create=1"
-                  className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold ring-1 ring-white/20 transition hover:bg-white/25"
+                </Typography.Paragraph>
+                <Button
+                  className="marku-onboarding-action"
+                  variant="outline"
+                  onClick={() => navigate('/sites?create=1')}
                 >
                   开始创建
-                  <ArrowUpRight className="size-3.5" />
-                </Link>
-              </div>
+                  <IconArrowUpRight size="small" />
+                </Button>
+              </Card>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <h3 className="text-sm font-semibold text-slate-950 dark:text-white">
+              <Card bodyStyle={{ padding: 20 }}>
+                <Typography.Title heading={6} className="marku-panel-title">
                   数据健康度
-                </h3>
-                <dl className="mt-4 space-y-3 text-xs">
-                  <div className="flex items-center justify-between">
-                    <dt className="text-slate-500 dark:text-slate-400">
-                      运行中站点
-                    </dt>
-                    <dd className="font-semibold text-slate-900 dark:text-white">
-                      {overview?.sites ?? 0}
-                    </dd>
+                </Typography.Title>
+                <dl className="marku-metric-list">
+                  <div>
+                    <dt>运行中站点</dt>
+                    <dd>{overview?.sites ?? 0}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-slate-500 dark:text-slate-400">
-                      待审核占比
-                    </dt>
-                    <dd className="font-semibold text-slate-900 dark:text-white">
+                  <div>
+                    <dt>待审核占比</dt>
+                    <dd>
                       {overview?.comments
                         ? Math.round(
                             (overview.pendingComments / overview.comments) *
@@ -218,38 +209,34 @@ export function DashboardPage() {
                       %
                     </dd>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-slate-500 dark:text-slate-400">
-                      每千次浏览点赞
-                    </dt>
-                    <dd className="font-semibold text-slate-900 dark:text-white">
+                  <div>
+                    <dt>每千次浏览点赞</dt>
+                    <dd>
                       {overview?.views
                         ? ((overview.likes / overview.views) * 1000).toFixed(1)
                         : '0.0'}
                     </dd>
                   </div>
                 </dl>
-              </div>
+              </Card>
             </div>
           </section>
         </>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+      <Card bodyStyle={{ padding: 0 }}>
+        <div className="marku-panel-header">
           <div>
-            <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+            <Typography.Title heading={5} className="marku-panel-title">
               最近站点
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            </Typography.Title>
+            <Typography.Text className="marku-panel-subtitle" type="tertiary">
               快速查看各站点状态与接入信息。
-            </p>
+            </Typography.Text>
           </div>
-          <Link
-            to="/sites"
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
-          >
+          <Link to="/sites" className="marku-text-link">
             查看全部
+            <IconArrowRight size="extra-small" />
           </Link>
         </div>
 
@@ -262,55 +249,44 @@ export function DashboardPage() {
           />
         ) : sites.length === 0 ? (
           <EmptyState
-            icon={Globe2}
+            icon={IconGlobe}
             title="从第一个站点开始"
             description="创建站点后，这里会展示站点状态、评论入口和最近数据。"
             action={
-              <Link
-                to="/sites?create=1"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500"
-              >
-                <Plus className="size-4" />
+              <Button onClick={() => navigate('/sites?create=1')}>
+                <IconPlus size="small" />
                 创建站点
-              </Link>
+              </Button>
             }
           />
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="marku-site-list">
             {sites.map((site) => (
               <Link
                 key={site.id}
                 to={`/sites/${site.id}`}
-                className="group flex items-center gap-4 px-5 py-4 transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                className="marku-site-row"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                  <Globe2 className="size-4" />
+                <span className="marku-site-row-icon">
+                  <IconGlobe />
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-900 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400">
-                    {site.name}
-                  </p>
-                  <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
-                    {site.domain || `/${site.slug}`}
-                  </p>
+                <div className="marku-site-row-main">
+                  <strong>{site.name}</strong>
+                  <span>{site.domain || `/${site.slug}`}</span>
                 </div>
-                <div className="hidden text-right sm:block">
-                  <p className="text-[11px] text-slate-400">
-                    {moderationMeta[site.commentModeration].label}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                    {formatDate(site.createdAt)}
-                  </p>
+                <div className="marku-site-row-meta">
+                  <span>{moderationMeta[site.commentModeration].label}</span>
+                  <span>{formatDate(site.createdAt)}</span>
                 </div>
                 <Badge variant={siteStatusMeta[site.status].variant}>
                   {siteStatusMeta[site.status].label}
                 </Badge>
-                <ArrowUpRight className="size-4 text-slate-300 transition group-hover:text-slate-600 dark:text-slate-600 dark:group-hover:text-slate-300" />
+                <IconArrowUpRight className="marku-row-arrow" size="small" />
               </Link>
             ))}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   )
 }

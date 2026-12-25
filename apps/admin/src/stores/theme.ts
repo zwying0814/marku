@@ -17,8 +17,8 @@ function readTheme(): Theme {
 }
 
 function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark')
   document.documentElement.style.colorScheme = theme
+  document.body.setAttribute('theme-mode', theme)
 }
 
 const initialTheme = readTheme()

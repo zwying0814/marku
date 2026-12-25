@@ -1,10 +1,15 @@
-import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { IconProps } from '@douyinfe/semi-icons'
+import { Empty } from '@douyinfe/semi-ui'
+import type { ComponentType, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
+type SemiIcon = ComponentType<
+  Pick<IconProps, 'className' | 'size' | 'style' | 'rotate' | 'spin'>
+>
+
 type EmptyStateProps = {
-  icon: LucideIcon
+  icon: SemiIcon
   title: string
   description?: string
   action?: ReactNode
@@ -19,24 +24,18 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <div
-      className={cn(
-        'flex flex-col items-center justify-center px-6 py-14 text-center',
-        className,
-      )}
-    >
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-        <Icon className="size-6" />
-      </span>
-      <h3 className="mt-4 text-sm font-semibold text-slate-950 dark:text-white">
-        {title}
-      </h3>
-      {description ? (
-        <p className="mt-1.5 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">
-          {description}
-        </p>
-      ) : null}
-      {action ? <div className="mt-5">{action}</div> : null}
+    <div className={cn('marku-empty-state', className)}>
+      <Empty
+        title={title}
+        description={description}
+        image={
+          <span className="marku-empty-icon">
+            <Icon size="extra-large" />
+          </span>
+        }
+      >
+        {action}
+      </Empty>
     </div>
   )
 }

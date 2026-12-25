@@ -1,24 +1,29 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Check,
-  KeyRound,
-  Laptop,
-  Moon,
-  ShieldCheck,
-  Sun,
-  UserRound,
-} from 'lucide-react'
-import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { toast } from 'react-hot-toast'
-import { z } from 'zod'
+  IconDesktop,
+  IconKey,
+  IconMoon,
+  IconShield,
+  IconSun,
+  IconTick,
+  IconUser,
+} from '@douyinfe/semi-icons'
+import {
+  Card,
+  Col,
+  Descriptions,
+  Form,
+  Row,
+  Toast,
+  Typography,
+} from '@douyinfe/semi-ui'
+import type { FormApi } from '@douyinfe/semi-ui/lib/es/form/interface'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 
 import { PageHeader } from '@/components/PageHeader'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { FieldError, Input, Label } from '@/components/ui/form'
 import { adminApi } from '@/lib/admin-api'
 import { API_BASE_URL } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
@@ -26,23 +31,19 @@ import { cn, extractErrorMessage, formatDate } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
 
-const profileSchema = z
-  .object({
-    username: z.string().trim().min(1, '请输入账号').max(64, '账号最多 64 个字符'),
-    currentPassword: z.string().min(1, '请输入当前密码'),
-    newPassword: z.string().max(128, '新密码最多 128 个字符'),
-    confirmPassword: z.string(),
-  })
-  .refine((values) => values.newPassword === values.confirmPassword, {
-    path: ['confirmPassword'],
-    message: '两次输入的新密码不一致',
-  })
-  .refine((values) => !values.newPassword || values.newPassword.length >= 8, {
-    path: ['newPassword'],
-    message: '新密码至少 8 个字符',
-  })
+type ProfileForm = {
+  username: string
+  currentPassword: string
+  newPassword: string
+  confirmPassword: string
+}
 
-type ProfileForm = z.infer<typeof profileSchema>
+const profileInitialValues: ProfileForm = {
+  username: '',
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: '',
+}
 
 export function SettingsPage() {
   const queryClient = useQueryClient()
@@ -57,235 +58,207 @@ export function SettingsPage() {
     staleTime: 5 * 60_000,
   })
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<ProfileForm>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      username: '',
-      currentPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-    },
-  })
+  const formApiRef = useRef<FormApi<ProfileForm> | null>(null)
 
   useEffect(() => {
     if (!meQuery.data) return
     setAdmin(meQuery.data)
-    reset({
+    formApiRef.current?.setValues({
       username: meQuery.data.email,
       currentPassword: '',
       newPassword: '',
       confirmPassword: '',
     })
-  }, [meQuery.data, reset, setAdmin])
+  }, [meQuery.data, setAdmin])
 
   const profileMutation = useMutation({
     mutationFn: (values: ProfileForm) =>
       adminApi.updateProfile({
         currentPassword: values.currentPassword,
-        username: values.username,
+        username: values.username.trim(),
         newPassword: values.newPassword || undefined,
       }),
     onSuccess: (updated) => {
       setAdmin(updated)
       queryClient.setQueryData(queryKeys.me, updated)
-      reset({
+      formApiRef.current?.reset()
+      formApiRef.current?.setValues({
         username: updated.email,
         currentPassword: '',
         newPassword: '',
         confirmPassword: '',
       })
-      toast.success('账号信息已更新')
+      Toast.success('账号信息已更新')
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
+  const displayName = admin?.nickname || admin?.email || '管理员'
+
   return (
-    <div className="space-y-6">
+    <div className="marku-page-stack">
       <PageHeader
         eyebrow="Settings"
         title="账号与安全"
         description="查看管理员信息、切换界面主题并更新登录账号与密码。"
       />
 
-      <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-2">
-              <UserRound className="size-4 text-slate-400" />
-              <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
-                管理员账号
-              </h2>
+      <div className="marku-settings-grid">
+        <div className="marku-settings-column">
+          <Card bodyStyle={{ padding: 24 }}>
+            <div className="marku-section-heading">
+              <IconUser />
+              <Typography.Title heading={5}>管理员账号</Typography.Title>
             </div>
-            <div className="mt-5 flex items-center gap-4">
+            <div className="marku-profile-card">
               <Avatar
                 src={admin?.avatarUrl}
-                name={admin?.nickname || admin?.email || 'Admin'}
-                className="size-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-lg font-bold text-white shadow-lg shadow-indigo-500/20"
+                name={displayName}
+                className="marku-profile-avatar"
               />
-              <div className="min-w-0">
-                <p className="truncate text-base font-semibold text-slate-950 dark:text-white">
-                  {admin?.nickname || '管理员'}
-                </p>
-                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                  {admin?.email}
-                </p>
+              <div className="marku-profile-copy">
+                <strong>{admin?.nickname || '管理员'}</strong>
+                <span>{admin?.email}</span>
               </div>
-              <Badge variant="success" className="ml-auto">
+              <Badge variant="success">
                 {admin?.status === 'active' ? '正常' : '已停用'}
               </Badge>
             </div>
-            <dl className="mt-5 space-y-3 border-t border-slate-100 pt-4 text-xs dark:border-slate-800">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-500 dark:text-slate-400">账号 ID</dt>
-                <dd className="font-mono text-slate-800 dark:text-slate-200">
-                  #{admin?.id}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-500 dark:text-slate-400">最近登录</dt>
-                <dd className="text-slate-800 dark:text-slate-200">
-                  {formatDate(admin?.lastLoginAt, true)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-500 dark:text-slate-400">创建时间</dt>
-                <dd className="text-slate-800 dark:text-slate-200">
-                  {formatDate(admin?.createdAt)}
-                </dd>
-              </div>
-            </dl>
-          </section>
+            <Descriptions
+              className="marku-profile-descriptions"
+              data={[
+                { key: '账号 ID', value: `#${admin?.id ?? '—'}` },
+                {
+                  key: '最近登录',
+                  value: formatDate(admin?.lastLoginAt, true),
+                },
+                { key: '创建时间', value: formatDate(admin?.createdAt) },
+              ]}
+            />
+          </Card>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-2">
-              <Laptop className="size-4 text-slate-400" />
-              <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
-                界面主题
-              </h2>
+          <Card bodyStyle={{ padding: 24 }}>
+            <div className="marku-section-heading">
+              <IconDesktop />
+              <Typography.Title heading={5}>界面主题</Typography.Title>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="marku-theme-options">
               {(
                 [
-                  {
-                    value: 'light',
-                    label: '浅色',
-                    icon: Sun,
-                  },
-                  {
-                    value: 'dark',
-                    label: '深色',
-                    icon: Moon,
-                  },
+                  { value: 'light', label: '浅色模式', icon: IconSun },
+                  { value: 'dark', label: '深色模式', icon: IconMoon },
                 ] as const
-              ).map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setTheme(option.value)}
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl border p-3.5 text-left transition',
-                    theme === option.value
-                      ? 'border-indigo-300 bg-indigo-50/70 text-indigo-700 ring-4 ring-indigo-500/10 dark:border-indigo-500/40 dark:bg-indigo-500/10 dark:text-indigo-300'
-                      : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600',
-                  )}
-                >
-                  <option.icon className="size-4" />
-                  <span className="flex-1 text-sm font-medium">
-                    {option.label}
-                  </span>
-                  {theme === option.value ? <Check className="size-4" /> : null}
-                </button>
-              ))}
+              ).map((option) => {
+                const Icon = option.icon
+                const active = theme === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setTheme(option.value)}
+                    className={cn(
+                      'marku-theme-option',
+                      active ? 'marku-theme-option-active' : '',
+                    )}
+                  >
+                    <Icon size="large" />
+                    <span>{option.label}</span>
+                    {active ? <IconTick /> : null}
+                  </button>
+                )
+              })}
             </div>
-          </section>
+          </Card>
         </div>
 
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-2">
-              <KeyRound className="size-4 text-slate-400" />
-              <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
-                修改账号与密码
-              </h2>
+        <div className="marku-settings-column">
+          <Card bodyStyle={{ padding: 24 }}>
+            <div className="marku-section-heading">
+              <IconKey />
+              <Typography.Title heading={5}>修改账号与密码</Typography.Title>
             </div>
-            <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
-              修改登录账号或密码，均需要验证当前密码。新密码留空表示不修改。
-            </p>
-
-            <form
-              className="mt-5 space-y-4"
-              onSubmit={handleSubmit((values) =>
-                profileMutation.mutate(values),
-              )}
-              noValidate
+            <Typography.Paragraph
+              className="marku-section-description"
+              type="tertiary"
             >
-              <div>
-                <Label htmlFor="username">登录账号</Label>
-                <Input
-                  id="username"
-                  type="text"
-                  autoComplete="username"
-                  {...register('username')}
-                />
-                <FieldError message={errors.username?.message} />
-              </div>
-              <div>
-                <Label htmlFor="current-password">当前密码</Label>
-                <Input
-                  id="current-password"
-                  type="password"
-                  autoComplete="current-password"
-                  {...register('currentPassword')}
-                />
-                <FieldError message={errors.currentPassword?.message} />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="new-password">新密码（可选）</Label>
-                  <Input
-                    id="new-password"
-                    type="password"
+              修改登录账号或密码，均需要验证当前密码。新密码留空表示不修改。
+            </Typography.Paragraph>
+
+            <Form<ProfileForm>
+              className="marku-settings-form"
+              labelPosition="top"
+              allowEmpty
+              initValues={profileInitialValues}
+              getFormApi={(api) => {
+                formApiRef.current = api
+              }}
+              onSubmit={(values) => profileMutation.mutate(values)}
+            >
+              <Form.Input
+                field="username"
+                label="登录账号"
+                type="text"
+                autoComplete="username"
+                transform={(value) =>
+                  typeof value === 'string' ? value.trim() : value
+                }
+                rules={[
+                  { required: true, message: '请输入账号' },
+                  { max: 64, message: '账号最多 64 个字符' },
+                ]}
+              />
+              <Form.Input
+                field="currentPassword"
+                label="当前密码"
+                mode="password"
+                autoComplete="current-password"
+                rules={[{ required: true, message: '请输入当前密码' }]}
+              />
+              <Row gutter={16}>
+                <Col xs={24} md={12}>
+                  <Form.Input
+                    field="newPassword"
+                    label="新密码（可选）"
+                    mode="password"
                     autoComplete="new-password"
-                    {...register('newPassword')}
+                    validator={(value) => {
+                      if (!value) return ''
+                      if (value.length < 8) return '新密码至少 8 个字符'
+                      if (value.length > 128) return '新密码最多 128 个字符'
+                      return ''
+                    }}
                   />
-                  <FieldError message={errors.newPassword?.message} />
-                </div>
-                <div>
-                  <Label htmlFor="confirm-password">确认新密码（可选）</Label>
-                  <Input
-                    id="confirm-password"
-                    type="password"
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Input
+                    field="confirmPassword"
+                    label="确认新密码（可选）"
+                    mode="password"
                     autoComplete="new-password"
-                    {...register('confirmPassword')}
+                    validator={(value, values) =>
+                      value === values.newPassword
+                        ? ''
+                        : '两次输入的新密码不一致'
+                    }
                   />
-                  <FieldError message={errors.confirmPassword?.message} />
-                </div>
-              </div>
-              <div className="flex justify-end">
+                </Col>
+              </Row>
+              <div className="marku-form-actions">
                 <Button type="submit" loading={profileMutation.isPending}>
                   保存修改
                 </Button>
               </div>
-            </form>
-          </section>
+            </Form>
+          </Card>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-emerald-500" />
-              <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
-                会话与 API
-              </h2>
+          <Card bodyStyle={{ padding: 24 }}>
+            <div className="marku-section-heading">
+              <IconShield />
+              <Typography.Title heading={5}>会话与 API</Typography.Title>
             </div>
-            <div className="mt-4 space-y-4 text-xs leading-6 text-slate-500 dark:text-slate-400">
+            <div className="marku-security-notes">
               <div>
-                <p className="font-semibold text-slate-700 dark:text-slate-200">
-                  Token 存储
-                </p>
+                <strong>Token 存储</strong>
                 <p>
                   JWT 存在当前标签页的 <code>sessionStorage</code>
                   ，关闭标签页或退出登录后清除。API 返回 <code>401</code>
@@ -293,21 +266,15 @@ export function SettingsPage() {
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-slate-700 dark:text-slate-200">
-                  API 地址
-                </p>
-                <code className="mt-1 block break-all rounded-xl bg-slate-100 px-3 py-2 font-mono text-[11px] text-slate-700 dark:bg-slate-950 dark:text-slate-300">
-                  {API_BASE_URL}
-                </code>
+                <strong>API 地址</strong>
+                <code className="marku-api-url">{API_BASE_URL}</code>
               </div>
               <div>
-                <p className="font-semibold text-slate-700 dark:text-slate-200">
-                  生产建议
-                </p>
+                <strong>生产建议</strong>
                 <p>生产环境应使用 HTTPS，并通过反向代理限制管理端访问范围。</p>
               </div>
             </div>
-          </section>
+          </Card>
         </div>
       </div>
     </div>

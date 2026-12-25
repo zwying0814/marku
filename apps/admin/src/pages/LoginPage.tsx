@@ -1,25 +1,23 @@
-import { zodResolver } from '@hookform/resolvers/zod'
+import {
+  IconArrowRight,
+  IconComment,
+  IconGlobe,
+  IconHistogram,
+} from '@douyinfe/semi-icons'
+import { Card, Form, Toast, Typography } from '@douyinfe/semi-ui'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { toast } from 'react-hot-toast'
 import { Redirect, useLocation, useSearchParams } from 'wouter'
-import { z } from 'zod'
 
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
-import { FieldError, Input, Label } from '@/components/ui/form'
 import { adminApi } from '@/lib/admin-api'
 import { extractErrorMessage } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 
-const loginSchema = z.object({
-  email: z.string().trim().min(1, '请输入账号').max(64, '账号最多 64 个字符'),
-  password: z.string().min(1, '请输入密码'),
-})
-
-type LoginForm = z.infer<typeof loginSchema>
+type LoginForm = {
+  email: string
+  password: string
+}
 
 function safeNextPath(value: string | null) {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return '/'
@@ -27,117 +25,157 @@ function safeNextPath(value: string | null) {
   return value
 }
 
+const highlights = [
+  {
+    icon: IconGlobe,
+    title: '多站点隔离',
+    description: '每个博客拥有独立的 Site Key 与访问策略。',
+  },
+  {
+    icon: IconComment,
+    title: '评论审核流',
+    description: '集中处理待审核评论、回复与批量操作。',
+  },
+  {
+    icon: IconHistogram,
+    title: '互动数据洞察',
+    description: '跟踪浏览量、独立访客、点赞与热门页面。',
+  },
+]
+
 export function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false)
   const [searchParams] = useSearchParams()
   const [, navigate] = useLocation()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const login = useAuthStore((state) => state.login)
   const nextPath = safeNextPath(searchParams.get('next'))
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
-  })
-
   const mutation = useMutation({
     mutationFn: (values: LoginForm) =>
-      adminApi.login(values.email, values.password),
+      adminApi.login(values.email.trim(), values.password),
     onSuccess: (result) => {
       login(result)
-      toast.success(`欢迎回来，${result.admin.nickname || result.admin.email}`)
+      Toast.success(
+        `欢迎回来，${result.admin.nickname || result.admin.email}`,
+      )
       navigate(nextPath, { replace: true })
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
   if (isAuthenticated) return <Redirect to={nextPath} replace />
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12 dark:bg-slate-950">
-      <div className="absolute right-5 top-5">
+    <div className="marku-login-page">
+      <div className="marku-login-theme">
         <ThemeToggle />
       </div>
 
-      <main className="w-full max-w-sm animate-fade-in">
-        <div className="mb-8 flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-white dark:bg-white dark:text-slate-900">
-            M
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-slate-950 dark:text-white">
-              Marku
-            </p>
-            <p className="text-[11px] text-slate-500">Headless blog API</p>
+      <main className="marku-login-shell">
+        <section className="marku-login-form-panel">
+          <div className="marku-login-brand">
+            <span className="marku-brand-mark">M</span>
+            <span>
+              <strong>Marku</strong>
+              <small>Headless content platform</small>
+            </span>
           </div>
-        </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">
-            登录管理后台
-          </h1>
-
-          <form
-            className="mt-6 space-y-5"
-            onSubmit={handleSubmit((values) => mutation.mutate(values))}
-            noValidate
+          <Card
+            className="marku-login-card"
+            bodyStyle={{ padding: 32 }}
+            shadows="always"
           >
-            <div>
-              <Label htmlFor="email">账号</Label>
-              <Input
-                id="email"
+            <Typography.Text className="marku-page-eyebrow">
+              Admin Console
+            </Typography.Text>
+            <Typography.Title heading={2} className="marku-login-title">
+              登录管理后台
+            </Typography.Title>
+            <Typography.Paragraph className="marku-login-description">
+              使用管理员账号进入 Marku 工作台。
+            </Typography.Paragraph>
+
+            <Form<LoginForm>
+              className="marku-login-form"
+              labelPosition="top"
+              allowEmpty
+              initValues={{ email: '', password: '' }}
+              onSubmit={(values) => mutation.mutate(values)}
+            >
+              <Form.Input
+                field="email"
+                label="账号"
                 type="text"
                 autoComplete="username"
                 placeholder="admin"
-                aria-invalid={Boolean(errors.email)}
-                {...register('email')}
+                transform={(value) =>
+                  typeof value === 'string' ? value.trim() : value
+                }
+                rules={[
+                  { required: true, message: '请输入账号' },
+                  { max: 64, message: '账号最多 64 个字符' },
+                ]}
               />
-              <FieldError message={errors.email?.message} />
-            </div>
+              <Form.Input
+                field="password"
+                label="密码"
+                mode="password"
+                autoComplete="current-password"
+                placeholder="输入管理员密码"
+                rules={[{ required: true, message: '请输入密码' }]}
+              />
 
-            <div>
-              <Label htmlFor="password">密码</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  placeholder="输入管理员密码"
-                  className="pr-11"
-                  aria-invalid={Boolean(errors.password)}
-                  {...register('password')}
-                />
-                <button
-                  type="button"
-                  className="absolute right-1 top-1 flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-                  aria-label={showPassword ? '隐藏密码' : '显示密码'}
-                  onClick={() => setShowPassword((visible) => !visible)}
-                >
-                  {showPassword ? (
-                    <EyeOff className="size-4" />
-                  ) : (
-                    <Eye className="size-4" />
-                  )}
-                </button>
-              </div>
-              <FieldError message={errors.password?.message} />
-            </div>
+              <Button
+                type="submit"
+                size="lg"
+                block
+                loading={mutation.isPending}
+              >
+                登录
+                <IconArrowRight size="small" />
+              </Button>
+            </Form>
+          </Card>
 
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full"
-              loading={mutation.isPending}
-            >
-              登录
-              <ArrowRight className="size-4" />
-            </Button>
-          </form>
-        </div>
+          <Typography.Text className="marku-login-footnote" type="tertiary">
+            Marku Admin v{__MARKU_VERSION__} · 数据由你的服务器独立托管
+          </Typography.Text>
+        </section>
+
+        <aside className="marku-login-aside">
+          <div className="marku-login-aside-glow" />
+          <div className="marku-login-aside-copy">
+            <Typography.Text className="marku-login-aside-kicker">
+              CONTENT INFRASTRUCTURE
+            </Typography.Text>
+            <Typography.Title heading={1}>
+              一个控制台，
+              <br />
+              管理所有博客互动。
+            </Typography.Title>
+            <Typography.Paragraph>
+              面向静态博客的轻量后端，为站点、评论、浏览量与点赞提供统一管理体验。
+            </Typography.Paragraph>
+          </div>
+
+          <div className="marku-login-highlights">
+            {highlights.map((item) => {
+              const Icon = item.icon
+              return (
+                <div key={item.title} className="marku-login-highlight">
+                  <span>
+                    <Icon size="large" />
+                  </span>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <p>{item.description}</p>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </aside>
       </main>
     </div>
   )

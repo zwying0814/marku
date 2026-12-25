@@ -1,38 +1,26 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { toast } from 'react-hot-toast'
-import { z } from 'zod'
+import { Col, Form, Row, Toast } from '@douyinfe/semi-ui'
+import type { FormApi } from '@douyinfe/semi-ui/lib/es/form/interface'
+import { useEffect, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
-import {
-  FieldError,
-  FieldHint,
-  Input,
-  Label,
-  Select,
-  Textarea,
-} from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { adminApi } from '@/lib/admin-api'
 import { queryKeys } from '@/lib/query-keys'
 import { extractErrorMessage, parseOrigins } from '@/lib/utils'
 import type { Site } from '@/types/api'
 
-const editSiteSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, '请输入站点名称')
-    .max(100, '站点名称最多 100 个字符'),
-  domain: z.string().trim().max(255, '域名最多 255 个字符'),
-  status: z.enum(['active', 'disabled']),
-  allowedOrigins: z.string(),
-  commentModeration: z.enum(['pending', 'approved']),
-})
+type EditSiteForm = {
+  name: string
+  domain: string
+  status: 'active' | 'disabled'
+  allowedOrigins: string
+  commentModeration: 'pending' | 'approved'
+}
 
-type EditSiteForm = z.infer<typeof editSiteSchema>
+function trimValue(value: unknown) {
+  return typeof value === 'string' ? value.trim() : value
+}
 
 function toFormValues(site: Site): EditSiteForm {
   return {
@@ -56,25 +44,17 @@ export function EditSiteDialog({
   onSaved: (site: Site) => void
 }) {
   const queryClient = useQueryClient()
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<EditSiteForm>({
-    resolver: zodResolver(editSiteSchema),
-    defaultValues: toFormValues(site),
-  })
+  const formApiRef = useRef<FormApi<EditSiteForm> | null>(null)
 
   useEffect(() => {
-    if (open) reset(toFormValues(site))
-  }, [open, reset, site])
+    if (open) formApiRef.current?.setValues(toFormValues(site))
+  }, [open, site])
 
   const mutation = useMutation({
     mutationFn: (values: EditSiteForm) =>
       adminApi.updateSite(site.id, {
-        name: values.name,
-        domain: values.domain,
+        name: values.name.trim(),
+        domain: values.domain.trim(),
         status: values.status,
         allowedOrigins: parseOrigins(values.allowedOrigins),
         commentModeration: values.commentModeration,
@@ -83,10 +63,10 @@ export function EditSiteDialog({
       queryClient.setQueryData(queryKeys.site(site.id), updated)
       await queryClient.invalidateQueries({ queryKey: queryKeys.siteList })
       await queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] })
-      toast.success('站点设置已更新')
+      Toast.success('站点设置已更新')
       onSaved(updated)
     },
-    onError: (error) => toast.error(extractErrorMessage(error)),
+    onError: (error) => Toast.error(extractErrorMessage(error)),
   })
 
   return (
@@ -110,61 +90,81 @@ export function EditSiteDialog({
           <Button
             type="button"
             loading={mutation.isPending}
-            onClick={handleSubmit((values) => mutation.mutate(values))}
+              onClick={() => formApiRef.current?.submitForm()}
           >
             保存修改
           </Button>
         </>
       }
     >
-      <div className="space-y-5">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="edit-name">站点名称</Label>
-            <Input id="edit-name" {...register('name')} />
-            <FieldError message={errors.name?.message} />
-          </div>
-          <div>
-            <Label htmlFor="edit-domain">主域名</Label>
-            <Input
-              id="edit-domain"
-              placeholder="blog.example.com"
-              {...register('domain')}
+      <Form<EditSiteForm>
+        className="marku-dialog-form"
+        labelPosition="top"
+        allowEmpty
+        initValues={toFormValues(site)}
+        getFormApi={(api) => {
+          formApiRef.current = api
+        }}
+        onSubmit={(values) => mutation.mutate(values)}
+      >
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Input
+              field="name"
+              label="站点名称"
+              transform={trimValue}
+              rules={[
+                { required: true, message: '请输入站点名称' },
+                { max: 100, message: '站点名称最多 100 个字符' },
+              ]}
             />
-            <FieldError message={errors.domain?.message} />
-          </div>
-        </div>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Input
+              field="domain"
+              label="主域名"
+              placeholder="blog.example.com"
+              transform={trimValue}
+              rules={[{ max: 255, message: '域名最多 255 个字符' }]}
+            />
+          </Col>
+        </Row>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="edit-status">运行状态</Label>
-            <Select id="edit-status" {...register('status')}>
-              <option value="active">运行中</option>
-              <option value="disabled">已停用</option>
-            </Select>
-            <FieldHint>停用后公共 API 将拒绝该站点的请求。</FieldHint>
-          </div>
-          <div>
-            <Label htmlFor="edit-moderation">评论审核</Label>
-            <Select id="edit-moderation" {...register('commentModeration')}>
-              <option value="pending">先审后发</option>
-              <option value="approved">自动公开</option>
-            </Select>
-          </div>
-        </div>
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Select
+              field="status"
+              label="运行状态"
+              style={{ width: '100%' }}
+              optionList={[
+                { label: '运行中', value: 'active' },
+                { label: '已停用', value: 'disabled' },
+              ]}
+              extraText="停用后公共 API 将拒绝该站点的请求。"
+            />
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Select
+              field="commentModeration"
+              label="评论审核"
+              style={{ width: '100%' }}
+              optionList={[
+                { label: '先审后发', value: 'pending' },
+                { label: '自动公开', value: 'approved' },
+              ]}
+            />
+          </Col>
+        </Row>
 
-        <div>
-          <Label htmlFor="edit-origins">允许来源</Label>
-          <Textarea
-            id="edit-origins"
-            rows={4}
-            className="font-mono text-xs"
-            placeholder={'https://blog.example.com\nhttp://localhost:36583'}
-            {...register('allowedOrigins')}
-          />
-          <FieldHint>每行一个 origin；留空表示不限制来源。</FieldHint>
-        </div>
-      </div>
+        <Form.TextArea
+          field="allowedOrigins"
+          label="允许来源"
+          rows={4}
+          className="marku-code-input"
+          placeholder={'https://blog.example.com\nhttp://localhost:36583'}
+          extraText="每行一个 origin；留空表示不限制来源。"
+        />
+      </Form>
     </Modal>
   )
 }

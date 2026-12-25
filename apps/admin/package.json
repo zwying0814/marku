@@ -12,24 +12,19 @@
     "preview": "rsbuild preview"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.8",
+    "@douyinfe/semi-icons": "^2.106.0",
+    "@douyinfe/semi-ui": "^2.106.0",
     "@marku/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.3",
-    "cn": "^0.5.2",
-    "lucide-react": "^1.78.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.92.0",
-    "react-hot-toast": "^2.6.1",
     "recharts": "^3.11.0",
     "wouter": "^3.13.0",
-    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@rsbuild/core": "^2.3.10",
     "@rsbuild/plugin-react": "^2.1.1",
-    "@rsbuild/plugin-tailwindcss": "^2.0.5",
     "@rstest/adapter-rsbuild": "^1.0.0",
     "@rstest/core": "^1.0.0",
     "@testing-library/jest-dom": "^8.0.0",
@@ -39,7 +34,6 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^31.0.1",
-    "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2"
   }
 }

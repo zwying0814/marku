@@ -1,3 +1,4 @@
+import { Typography } from '@douyinfe/semi-ui'
 import type { ReactNode } from 'react'
 
 export function PageHeader({
@@ -12,25 +13,25 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-      <div className="min-w-0">
+    <header className="marku-page-header">
+      <div className="marku-page-header-copy">
         {eyebrow ? (
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-indigo-600 dark:text-indigo-400">
+          <Typography.Text className="marku-page-eyebrow">
             {eyebrow}
-          </p>
+          </Typography.Text>
         ) : null}
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+        <Typography.Title heading={2} className="marku-page-title">
           {title}
-        </h1>
+        </Typography.Title>
         {description ? (
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">
+          <Typography.Paragraph className="marku-page-description">
             {description}
-          </p>
+          </Typography.Paragraph>
         ) : null}
       </div>
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className="marku-page-header-actions">{actions}</div>
       ) : null}
-    </div>
+    </header>
   )
 }

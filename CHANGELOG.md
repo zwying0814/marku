@@ -16,6 +16,11 @@
 - 管理端用户、公共评论与管理评论接口新增 `avatarUrl`，参考 Artalk 使用邮箱哈希
   生成 Gravatar 兼容头像；支持 `MARKU_AVATAR_MIRROR`、`MARKU_AVATAR_PARAMS`
   配置镜像与参数（默认 `sha256=1&d=mp&s=240`），Admin 图片加载失败时回退首字母。
+- 评论参考 Artalk 支持离线 IP 属地与 UA 记录：新增
+  `MARKU_IP_REGION_ENABLED`、`MARKU_IP_REGION_DB_PATH`、`MARKU_IP_REGION_PRECISION`，
+  支持 ip2region `.xdb` 与标准版 `.ipdb`；评论创建时保存 `ipRegion`，公共接口以
+  `ua` 返回原始 User-Agent（提交体可覆盖），管理员回复记录真实 UA 与属地，
+  Admin 评论详情解析显示浏览器与系统。
 
 ### Removed
 

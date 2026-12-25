@@ -51,6 +51,7 @@ type adminCommentResponse struct {
 	Status        string    `json:"status"`
 	IsAdmin       bool      `json:"isAdmin"`
 	IPHash        string    `json:"ipHash"`
+	IPRegion      string    `json:"ipRegion"`
 	UserAgent     string    `json:"userAgent"`
 	CreatedAt     time.Time `json:"createdAt"`
 	UpdatedAt     time.Time `json:"updatedAt"`
@@ -205,7 +206,13 @@ func ReplyComment(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
-		comment, err := services.ReplyComment(commentID, user, request.Content)
+		comment, err := services.ReplyComment(
+			commentID,
+			user,
+			request.Content,
+			c.ClientIP(),
+			c.Request.UserAgent(),
+		)
 		if err != nil {
 			writeServiceError(c, err)
 			return
@@ -250,6 +257,7 @@ func newAdminCommentResponse(comment *model.Comment, avatarURL string) adminComm
 		Status:        comment.Status,
 		IsAdmin:       comment.IsAdmin,
 		IPHash:        comment.IPHash,
+		IPRegion:      comment.IPRegion,
 		UserAgent:     comment.UserAgent,
 		CreatedAt:     comment.CreatedAt,
 		UpdatedAt:     comment.UpdatedAt,

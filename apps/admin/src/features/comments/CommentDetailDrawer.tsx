@@ -22,6 +22,7 @@ import { Drawer } from '@/components/ui/drawer'
 import { FieldError, Textarea } from '@/components/ui/form'
 import { adminApi } from '@/lib/admin-api'
 import { commentStatusMeta } from '@/lib/constants'
+import { parseUserAgent } from '@/lib/user-agent'
 import { extractErrorMessage, formatDate } from '@/lib/utils'
 import type { AdminComment, CommentStatus } from '@/types/api'
 
@@ -95,6 +96,17 @@ export function CommentDetailDrawer({
   })
 
   const busy = statusMutation.isPending || replyMutation.isPending
+  const parsedUserAgent = comment ? parseUserAgent(comment.userAgent) : null
+  const userAgentBadges = parsedUserAgent
+    ? [
+        [parsedUserAgent.browser, parsedUserAgent.browserVersion]
+          .filter(Boolean)
+          .join(' '),
+        [parsedUserAgent.os, parsedUserAgent.osVersion]
+          .filter(Boolean)
+          .join(' '),
+      ].filter(Boolean)
+    : []
 
   return (
     <Drawer
@@ -243,6 +255,14 @@ export function CommentDetailDrawer({
             </div>
             <div className="flex items-start justify-between gap-4">
               <dt className="shrink-0 text-slate-500 dark:text-slate-400">
+                IP 属地
+              </dt>
+              <dd className="text-right text-slate-700 dark:text-slate-300">
+                {comment.ipRegion || '未记录'}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <dt className="shrink-0 text-slate-500 dark:text-slate-400">
                 更新时间
               </dt>
               <dd className="text-right text-slate-700 dark:text-slate-300">
@@ -253,11 +273,22 @@ export function CommentDetailDrawer({
               <dt className="shrink-0 text-slate-500 dark:text-slate-400">
                 User Agent
               </dt>
-              <dd
-                className="max-w-[70%] break-all text-right font-mono text-[11px] leading-5 text-slate-600 dark:text-slate-400"
-                title={comment.userAgent}
-              >
-                {comment.userAgent || '未记录'}
+              <dd className="max-w-[70%] text-right">
+                {userAgentBadges.length > 0 ? (
+                  <div className="mb-1.5 flex flex-wrap justify-end gap-1">
+                    {userAgentBadges.map((label) => (
+                      <Badge key={label} variant="outline">
+                        {label}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
+                <span
+                  className="break-all font-mono text-[11px] leading-5 text-slate-600 dark:text-slate-400"
+                  title={comment.userAgent}
+                >
+                  {comment.userAgent || '未记录'}
+                </span>
               </dd>
             </div>
           </dl>

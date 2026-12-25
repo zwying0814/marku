@@ -22,6 +22,7 @@ type Comment struct {
 	Status        string         `gorm:"size:20;not null;default:pending;index;index:idx_comments_site_path_status,priority:3" json:"status"`
 	IsAdmin       bool           `gorm:"not null;default:false" json:"isAdmin"`
 	IPHash        string         `gorm:"size:64;index" json:"-"`
+	IPRegion      string         `gorm:"size:64" json:"-"`
 	UserAgent     string         `gorm:"size:512" json:"-"`
 	DeletedAt     gorm.DeletedAt `gorm:"index" json:"-"`
 }

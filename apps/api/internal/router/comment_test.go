@@ -2,13 +2,19 @@ package router
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/lionsoul2014/ip2region/binding/golang/xdb"
 
 	"marku/api/internal/config"
 )
@@ -27,6 +33,8 @@ type publicCommentDTO struct {
 	AuthorWebsite string             `json:"authorWebsite"`
 	Content       string             `json:"content"`
 	IsAdmin       bool               `json:"isAdmin"`
+	IPRegion      string             `json:"ipRegion"`
+	UA            string             `json:"ua"`
 	Replies       []publicCommentDTO `json:"replies"`
 }
 
@@ -42,6 +50,7 @@ type adminCommentDTO struct {
 	Status      string `json:"status"`
 	IsAdmin     bool   `json:"isAdmin"`
 	IPHash      string `json:"ipHash"`
+	IPRegion    string `json:"ipRegion"`
 	UserAgent   string `json:"userAgent"`
 }
 
@@ -116,11 +125,88 @@ func TestPublicCommentModerationAndAdminReply(t *testing.T) {
 	if !items[0].Replies[0].IsAdmin || items[0].Replies[0].AuthorName != "Admin" {
 		t.Fatalf("unexpected admin reply dto: %+v", items[0].Replies[0])
 	}
+	if reply.UserAgent != "marku-test-agent" {
+		t.Fatalf("admin reply userAgent = %q, want request User-Agent", reply.UserAgent)
+	}
 	if items[0].Replies[0].AvatarURL != expectedAvatarURL(testAdminEmail) {
 		t.Fatalf("threaded reply avatarUrl = %q, want %q", items[0].Replies[0].AvatarURL, expectedAvatarURL(testAdminEmail))
 	}
 	if countStatus, count := publicCommentCount(t, app, key, "/posts/hello"); countStatus != http.StatusOK || count != 2 {
 		t.Fatalf("thread count = status %d count %d", countStatus, count)
+	}
+}
+
+func TestCommentIPRegionAndUserAgent(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "ip2region.xdb")
+	body := xdbCommentFixture(net.IPv4(192, 0, 2, 1), "中国|福建省|福州市|中国电信|CN")
+	if err := os.WriteFile(dbPath, body, 0o600); err != nil {
+		t.Fatalf("write IP database: %v", err)
+	}
+
+	app := newAdminTestAppWithConfig(t, func(cfg *config.Config) {
+		cfg.IPRegion = config.IPRegionConfig{
+			Enabled:   true,
+			DBPath:    dbPath,
+			Precision: config.IPRegionPrecisionProvince,
+		}
+	})
+	token := login(t, app, testAdminEmail, testAdminPassword)
+	siteID, key := createSite(t, app, token, "Site A", "site-a", nil)
+	enableAutoApprove(t, app, token, siteID)
+
+	payload := commentPayload("/region", "IP region and UA")
+	payload["ua"] = "MarkuPatchedUA/1.0"
+	status, submitted, responseBody := submitComment(t, app, key, payload)
+	if status != http.StatusCreated {
+		t.Fatalf("submit comment = status %d body %s", status, responseBody)
+	}
+
+	_, adminItems, _ := listAdminComments(t, app, token, siteID, "")
+	if len(adminItems) != 1 {
+		t.Fatalf("admin comment count = %d, want 1", len(adminItems))
+	}
+	if adminItems[0].IPRegion != "福建" {
+		t.Fatalf("admin ipRegion = %q, want 福建", adminItems[0].IPRegion)
+	}
+	if adminItems[0].UserAgent != "MarkuPatchedUA/1.0" {
+		t.Fatalf("admin userAgent = %q, want body ua", adminItems[0].UserAgent)
+	}
+
+	_, publicItems, _ := listPublicComments(t, app, key, "/region")
+	if len(publicItems) != 1 {
+		t.Fatalf("public comment count = %d, want 1", len(publicItems))
+	}
+	if publicItems[0].IPRegion != "福建" || publicItems[0].UA != "MarkuPatchedUA/1.0" {
+		t.Fatalf("unexpected public IP region / UA: %+v", publicItems[0])
+	}
+
+	_, reply := replyComment(t, app, token, submitted.ID, "Admin reply")
+	if reply.IPRegion != "福建" {
+		t.Fatalf("admin reply ipRegion = %q, want 福建", reply.IPRegion)
+	}
+	if reply.UserAgent != "marku-test-agent" {
+		t.Fatalf("admin reply userAgent = %q, want request header", reply.UserAgent)
+	}
+}
+
+func TestCommentSubmissionSurvivesMissingIPDatabase(t *testing.T) {
+	app := newAdminTestAppWithConfig(t, func(cfg *config.Config) {
+		cfg.IPRegion = config.IPRegionConfig{
+			Enabled:   true,
+			DBPath:    filepath.Join(t.TempDir(), "missing.xdb"),
+			Precision: config.IPRegionPrecisionProvince,
+		}
+	})
+	token := login(t, app, testAdminEmail, testAdminPassword)
+	siteID, key := createSite(t, app, token, "Site A", "site-a", nil)
+
+	status, submitted, body := submitComment(t, app, key, commentPayload("/missing-ipdb", "Still works"))
+	if status != http.StatusCreated || submitted.ID == 0 {
+		t.Fatalf("submit comment = status %d body %s", status, body)
+	}
+	_, adminItems, _ := listAdminComments(t, app, token, siteID, "")
+	if len(adminItems) != 1 || adminItems[0].IPRegion != "" {
+		t.Fatalf("unexpected comment when IP database is missing: %+v", adminItems)
 	}
 }
 
@@ -553,6 +639,39 @@ func bulkComments(t *testing.T, app *adminTestApp, token string, siteID uint, id
 		}
 	}
 	return recorder.Code, body.Data.Updated
+}
+
+func xdbCommentFixture(address net.IP, raw string) []byte {
+	encodedAddress := address.To4()
+	version := xdb.IPv4
+	if encodedAddress == nil {
+		encodedAddress = address.To16()
+		version = xdb.IPv6
+	}
+
+	index := xdb.HeaderInfoLength + xdb.VectorIndexRows*xdb.VectorIndexCols*xdb.VectorIndexSize
+	data := index + version.SegmentIndexSize
+	body := make([]byte, data+len(raw))
+	binary.LittleEndian.PutUint16(body, uint16(xdb.Structure30))
+	binary.LittleEndian.PutUint16(body[2:], uint16(xdb.VectorIndexPolicy))
+	binary.LittleEndian.PutUint32(body[8:], uint32(index))
+	binary.LittleEndian.PutUint32(body[12:], uint32(index))
+	binary.LittleEndian.PutUint16(body[16:], uint16(version.Id))
+	binary.LittleEndian.PutUint16(body[18:], 4)
+
+	vector := xdb.HeaderInfoLength + (int(encodedAddress[0])*256+int(encodedAddress[1]))*8
+	binary.LittleEndian.PutUint32(body[vector:], uint32(index))
+	binary.LittleEndian.PutUint32(body[vector+4:], uint32(index))
+	encoded := append([]byte(nil), encodedAddress...)
+	if version == xdb.IPv4 {
+		encoded[0], encoded[1], encoded[2], encoded[3] = encodedAddress[3], encodedAddress[2], encodedAddress[1], encodedAddress[0]
+	}
+	copy(body[index:], encoded)
+	copy(body[index+len(encoded):], encoded)
+	binary.LittleEndian.PutUint16(body[index+2*len(encoded):], uint16(len(raw)))
+	binary.LittleEndian.PutUint32(body[index+2*len(encoded)+2:], uint32(data))
+	copy(body[data:], raw)
+	return body
 }
 
 func enableAutoApprove(t *testing.T, app *adminTestApp, token string, siteID uint) {

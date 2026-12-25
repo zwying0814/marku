@@ -1527,6 +1527,9 @@ export interface components {
             status?: "pending" | "approved" | "rejected" | "spam";
             isAdmin?: boolean;
             ipHash?: string;
+            /** @description 评论提交时按客户端 IP 解析并保存的属地；需启用 IP 属地功能。 */
+            ipRegion?: string;
+            /** @description 评论提交时记录的原始 User-Agent。 */
             userAgent?: string;
             /** Format: date-time */
             createdAt?: string;
@@ -1547,6 +1550,10 @@ export interface components {
             authorWebsite?: string;
             content?: string;
             isAdmin?: boolean;
+            /** @description 评论 IP 属地；未启用或无法解析时省略。 */
+            ipRegion?: string;
+            /** @description 评论的原始 User-Agent；未记录时省略。 */
+            ua?: string;
             /** Format: date-time */
             createdAt?: string;
             replies?: components["schemas"]["PublicComment"][];
@@ -1583,6 +1590,8 @@ export interface components {
              * @description 评论表单开始时间，Unix 毫秒。
              */
             formStartedAt?: number;
+            /** @description 可选的 User-Agent 覆盖值；未提供时使用请求头。 */
+            ua?: string;
         };
         CommentSubmitResult: {
             /** Format: uint64 */

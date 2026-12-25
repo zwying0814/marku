@@ -14,6 +14,7 @@ Marku 的公共 API，基于 Go、Gin、GORM 和 SQLite。
 - 公共接口 Site Key 解析、站点禁用校验、按站点 Origin 白名单
 - `repository.ForSite(siteID)` 作为后续内容仓储的强制入口
 - 评论提交、审核、公开列表、评论数、楼中楼组装
+- Artalk 风格离线 IP 属地与评论 User-Agent 记录
 - 反垃圾：蜜罐、最短提交时间、IP + 站点限流、内容长度、链接数和重复内容检测
 - 管理端评论筛选、审核、删除、管理员回复和批量操作
 - 浏览量原子自增、批量查询、按访客/日期的可选去重
@@ -129,7 +130,9 @@ curl -X POST http://localhost:36580/api/v1/public/comments \
 - `formStartedAt` 可选，单位毫秒；提供时会校验最短提交时间。
 - `honeypot` 必须为空。
 - 评论是否直接公开取决于站点的 `commentModeration`。
-- 公开列表只返回 `approved` 评论，并只包含公开字段；邮箱、IP 哈希和 User-Agent 不会出现在公共响应中。
+- 公开列表只返回 `approved` 评论，并只包含公开字段；邮箱与 IP 哈希不会出现在公共响应中。
+- 评论记录提交请求的 User-Agent，并以 `ua` 返回公共接口；提交体可用 `ua` 覆盖请求头。
+- 启用 `MARKU_IP_REGION_ENABLED=true` 后，评论会保存离线解析的 `ipRegion` 并公开返回。
 
 公开列表与评论数：
 
@@ -357,6 +360,17 @@ MARKU_COMMENT_MAX_DEPTH=3
 MARKU_COMMENT_DUPLICATE_WINDOW=10m
 MARKU_IP_HASH_SALT=<random-string>
 ```
+
+IP 属地与 UA 相关变量：
+
+```dotenv
+MARKU_IP_REGION_ENABLED=false
+MARKU_IP_REGION_DB_PATH=./data/ip2region.xdb
+MARKU_IP_REGION_PRECISION=province
+```
+
+IP 属地支持 ip2region `.xdb` 与标准版 qqwry `.ipdb`。默认不启用；数据库缺失或损坏时
+API 会输出警告并禁用解析，不影响评论提交。管理员回复也会记录回复请求的真实 UA 与属地。
 
 头像相关变量：
 

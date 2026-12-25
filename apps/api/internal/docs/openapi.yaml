@@ -393,8 +393,12 @@ components:
           type: boolean
         ipHash:
           type: string
+        ipRegion:
+          type: string
+          description: 评论提交时按客户端 IP 解析并保存的属地；需启用 IP 属地功能。
         userAgent:
           type: string
+          description: 评论提交时记录的原始 User-Agent。
         createdAt:
           type: string
           format: date-time
@@ -423,6 +427,12 @@ components:
           type: string
         isAdmin:
           type: boolean
+        ipRegion:
+          type: string
+          description: 评论 IP 属地；未启用或无法解析时省略。
+        ua:
+          type: string
+          description: 评论的原始 User-Agent；未记录时省略。
         createdAt:
           type: string
           format: date-time
@@ -490,6 +500,10 @@ components:
           type: integer
           format: int64
           description: 评论表单开始时间，Unix 毫秒。
+        ua:
+          type: string
+          maxLength: 512
+          description: 可选的 User-Agent 覆盖值；未提供时使用请求头。
     CommentSubmitResult:
       type: object
       properties:

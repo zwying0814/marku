@@ -246,6 +246,9 @@ func newTestApp(t *testing.T, mutate func(*config.Config)) (*gin.Engine, *gorm.D
 			DuplicateWindow:   10 * time.Minute,
 			IPHashSalt:        "test-ip-salt",
 		},
+		IPRegion: config.IPRegionConfig{
+			Precision: config.IPRegionPrecisionProvince,
+		},
 		View: config.ViewConfig{
 			DedupeByVisitorDay: false,
 			FilterBots:         false,

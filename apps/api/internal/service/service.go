@@ -3,6 +3,7 @@ package service
 import (
 	"marku/api/internal/avatar"
 	"marku/api/internal/config"
+	"marku/api/internal/ipregion"
 	"marku/api/internal/repository"
 	"marku/api/internal/security"
 )
@@ -13,6 +14,7 @@ type Service struct {
 	auth       config.AuthConfig
 	avatar     *avatar.Builder
 	comment    config.CommentConfig
+	ipRegion   *ipregion.Resolver
 	view       config.ViewConfig
 }
 
@@ -23,6 +25,7 @@ func New(store *repository.Store, cfg config.Config) *Service {
 		auth:       cfg.Auth,
 		avatar:     avatar.New(cfg.Avatar.Mirror, cfg.Avatar.Params),
 		comment:    cfg.Comment,
+		ipRegion:   ipregion.New(cfg.IPRegion),
 		view:       cfg.View,
 	}
 }

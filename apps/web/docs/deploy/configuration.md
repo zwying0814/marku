@@ -137,6 +137,41 @@ MARKU_COMMENT_MAX_DEPTH=3
 MARKU_COMMENT_DUPLICATE_WINDOW=10m
 ```
 
+## IP 属地与 UA
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `MARKU_IP_REGION_ENABLED` | `false` | 是否在创建评论时解析并保存 IP 属地 |
+| `MARKU_IP_REGION_DB_PATH` | `./data/ip2region.xdb` | 离线 IP 库路径 |
+| `MARKU_IP_REGION_PRECISION` | `province` | `country` / `province` / `city` |
+
+该能力参考 Artalk，使用本地离线库，不请求第三方 IP 接口。支持 ip2region
+`.xdb` 与标准版 qqwry `.ipdb`。例如下载 ip2region v4 数据库：
+
+```bash
+mkdir -p data
+curl -L -o data/ip2region.xdb \
+  https://github.com/lionsoul2014/ip2region/raw/master/data/ip2region_v4.xdb
+```
+
+```dotenv
+MARKU_IP_REGION_ENABLED=true
+MARKU_IP_REGION_DB_PATH=./data/ip2region.xdb
+MARKU_IP_REGION_PRECISION=province
+MARKU_HTTP_TRUSTED_PROXIES=127.0.0.1
+```
+
+- 属地在评论创建时解析并写入 `comments.ip_region`，之后不会重算。
+- 修改 `MARKU_IP_REGION_PRECISION` 只影响之后创建的评论，历史评论不会回填。
+- 数据库缺失或损坏时只记录警告并禁用功能，不会阻止评论提交。
+- 反向代理部署需要将代理地址填入 `MARKU_HTTP_TRUSTED_PROXIES`，否则解析到的是代理 IP。
+- Docker Compose 默认在容器内读取 `/data/ip2region.xdb`；启用时把数据库放入
+  `marku-data` 数据卷，或通过 `MARKU_IP_REGION_DB_PATH` 指向容器内其他路径。
+
+评论会记录提交请求的原始 User-Agent，管理员回复也会记录实际回复请求的 UA。
+公共接口以 `ua` 返回该值，通过请求体 `ua` 可覆盖请求头；管理接口字段名为
+`userAgent`，Admin 评论详情会解析显示浏览器、系统与原始 UA。
+
 ## 浏览量
 
 ```dotenv

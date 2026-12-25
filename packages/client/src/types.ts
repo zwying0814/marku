@@ -14,6 +14,8 @@ export interface PublicComment {
   authorWebsite?: string
   content?: string
   isAdmin?: boolean
+  ipRegion?: string
+  ua?: string
   createdAt?: string
   replies?: PublicComment[]
 }
@@ -41,6 +43,7 @@ export interface CreateCommentInput {
   content: string
   honeypot?: string
   formStartedAt?: number
+  ua?: string
 }
 
 export interface CommentSubmitResult {

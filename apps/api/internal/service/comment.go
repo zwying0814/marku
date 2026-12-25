@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"gorm.io/gorm"
@@ -235,7 +236,8 @@ func (s *Service) CreatePublicComment(site *model.Site, input CreatePublicCommen
 		Status:        status,
 		IsAdmin:       false,
 		IPHash:        ipHash,
-		UserAgent:     truncate(userAgent, 512),
+		IPRegion:      s.ipRegion.Lookup(clientIP),
+		UserAgent:     normalizeUserAgent(userAgent),
 	}
 	if err := s.repository.CreateComment(comment); err != nil {
 		return nil, fmt.Errorf("create comment: %w", err)
@@ -366,7 +368,7 @@ func (s *Service) DeleteComment(id uint) error {
 	return nil
 }
 
-func (s *Service) ReplyComment(commentID uint, user *model.User, content string) (*model.Comment, error) {
+func (s *Service) ReplyComment(commentID uint, user *model.User, content, clientIP, userAgent string) (*model.Comment, error) {
 	if user == nil {
 		return nil, ErrInvalidToken
 	}
@@ -406,7 +408,8 @@ func (s *Service) ReplyComment(commentID uint, user *model.User, content string)
 		ContentHash:   security.HashContent(normalizedContent),
 		Status:        model.CommentStatusApproved,
 		IsAdmin:       true,
-		UserAgent:     "admin",
+		IPRegion:      s.ipRegion.Lookup(clientIP),
+		UserAgent:     normalizeUserAgent(userAgent),
 	}
 	if err := s.repository.CreateComment(reply); err != nil {
 		return nil, fmt.Errorf("create admin reply: %w", err)
@@ -583,9 +586,20 @@ func normalizePage(page, pageSize int) (int, int) {
 	return page, pageSize
 }
 
-func truncate(value string, maxBytes int) string {
-	if len(value) <= maxBytes {
+func normalizeUserAgent(raw string) string {
+	value := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, strings.ToValidUTF8(raw, ""))
+	value = strings.Join(strings.Fields(value), " ")
+	if len(value) <= 512 {
 		return value
 	}
-	return value[:maxBytes]
+	value = value[:512]
+	for len(value) > 0 && !utf8.ValidString(value) {
+		value = value[:len(value)-1]
+	}
+	return strings.TrimSpace(value)
 }

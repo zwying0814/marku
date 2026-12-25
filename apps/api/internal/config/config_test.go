@@ -36,6 +36,9 @@ func TestLoadFromDefaults(t *testing.T) {
 	if cfg.Comment.MaxLength != 2000 || cfg.Comment.MaxDepth != 3 || cfg.Comment.RateLimitMax != 5 {
 		t.Fatalf("unexpected comment defaults: %+v", cfg.Comment)
 	}
+	if cfg.IPRegion.Enabled || cfg.IPRegion.DBPath != "./data/ip2region.xdb" || cfg.IPRegion.Precision != IPRegionPrecisionProvince {
+		t.Fatalf("unexpected IP region defaults: %+v", cfg.IPRegion)
+	}
 	if cfg.Avatar.Mirror != "https://www.gravatar.com/avatar/" || cfg.Avatar.Params != "sha256=1&d=mp&s=240" {
 		t.Fatalf("unexpected avatar defaults: %+v", cfg.Avatar)
 	}
@@ -85,6 +88,9 @@ func TestLoadFromOverrides(t *testing.T) {
 		"MARKU_COMMENT_MAX_LINKS":          "2",
 		"MARKU_COMMENT_MAX_DEPTH":          "4",
 		"MARKU_IP_HASH_SALT":               "test-ip-salt",
+		"MARKU_IP_REGION_ENABLED":          "true",
+		"MARKU_IP_REGION_DB_PATH":          "./data/custom.ipdb",
+		"MARKU_IP_REGION_PRECISION":        "city",
 		"MARKU_VIEW_DEDUPE_BY_VISITOR_DAY": "true",
 		"MARKU_VIEW_FILTER_BOTS":           "false",
 		"MARKU_VIEW_MAX_BATCH_PATHS":       "20",
@@ -115,6 +121,9 @@ func TestLoadFromOverrides(t *testing.T) {
 	}
 	if cfg.Comment.RateLimitMax != 9 || cfg.Comment.MaxLength != 1500 || cfg.Comment.MaxLinks != 2 || cfg.Comment.MaxDepth != 4 {
 		t.Fatalf("unexpected comment config: %+v", cfg.Comment)
+	}
+	if !cfg.IPRegion.Enabled || cfg.IPRegion.DBPath != "./data/custom.ipdb" || cfg.IPRegion.Precision != IPRegionPrecisionCity {
+		t.Fatalf("unexpected IP region config: %+v", cfg.IPRegion)
 	}
 	if !cfg.View.DedupeByVisitorDay || cfg.View.FilterBots || cfg.View.MaxBatchPaths != 20 {
 		t.Fatalf("unexpected view config: %+v", cfg.View)
@@ -148,6 +157,7 @@ func TestLoadFromValidationErrors(t *testing.T) {
 		{name: "zero rate limiter", env: map[string]string{"MARKU_RATE_LIMIT_RPS": "0"}, want: "MARKU_RATE_LIMIT_RPS"},
 		{name: "invalid comment depth", env: map[string]string{"MARKU_COMMENT_MAX_DEPTH": "0"}, want: "MARKU_COMMENT_MAX_DEPTH"},
 		{name: "invalid comment length", env: map[string]string{"MARKU_COMMENT_MAX_LENGTH": "0"}, want: "MARKU_COMMENT_MAX_LENGTH"},
+		{name: "invalid ip region precision", env: map[string]string{"MARKU_IP_REGION_PRECISION": "district"}, want: "MARKU_IP_REGION_PRECISION"},
 		{name: "invalid view batch", env: map[string]string{"MARKU_VIEW_MAX_BATCH_PATHS": "0"}, want: "MARKU_VIEW_MAX_BATCH_PATHS"},
 		{name: "invalid avatar mirror", env: map[string]string{"MARKU_AVATAR_MIRROR": "ftp://example.com/avatar"}, want: "MARKU_AVATAR_MIRROR"},
 		{name: "avatar mirror with query", env: map[string]string{"MARKU_AVATAR_MIRROR": "https://example.com/avatar?d=mp"}, want: "must not contain query"},

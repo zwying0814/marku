@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -20,6 +21,7 @@ type createCommentRequest struct {
 	Content       string `json:"content" binding:"required"`
 	Honeypot      string `json:"honeypot"`
 	FormStartedAt int64  `json:"formStartedAt"`
+	UA            string `json:"ua"`
 }
 
 type publicCommentsQuery struct {
@@ -41,6 +43,8 @@ type publicCommentResponse struct {
 	AuthorWebsite string                  `json:"authorWebsite"`
 	Content       string                  `json:"content"`
 	IsAdmin       bool                    `json:"isAdmin"`
+	IPRegion      string                  `json:"ipRegion,omitempty"`
+	UA            string                  `json:"ua,omitempty"`
 	CreatedAt     time.Time               `json:"createdAt"`
 	Replies       []publicCommentResponse `json:"replies,omitempty"`
 }
@@ -59,6 +63,11 @@ func CreatePublicComment(services *service.Service) gin.HandlerFunc {
 			return
 		}
 
+		userAgent := strings.TrimSpace(request.UA)
+		if userAgent == "" {
+			userAgent = c.Request.UserAgent()
+		}
+
 		comment, err := services.CreatePublicComment(site, service.CreatePublicCommentInput{
 			Path:          request.Path,
 			ParentID:      request.ParentID,
@@ -68,7 +77,7 @@ func CreatePublicComment(services *service.Service) gin.HandlerFunc {
 			Content:       request.Content,
 			Honeypot:      request.Honeypot,
 			FormStartedAt: request.FormStartedAt,
-		}, c.ClientIP(), c.Request.UserAgent())
+		}, c.ClientIP(), userAgent)
 		if err != nil {
 			writeServiceError(c, err)
 			return
@@ -148,6 +157,8 @@ func newPublicCommentResponse(node service.CommentNode, avatarURL func(string) s
 		AuthorWebsite: node.Comment.AuthorWebsite,
 		Content:       node.Comment.Content,
 		IsAdmin:       node.Comment.IsAdmin,
+		IPRegion:      node.Comment.IPRegion,
+		UA:            node.Comment.UserAgent,
 		CreatedAt:     node.Comment.CreatedAt,
 	}
 	if len(node.Replies) > 0 {

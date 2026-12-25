@@ -585,6 +585,14 @@ export function CommentsPage() {
                                   {comment.isAdmin ? (
                                     <Badge variant="info">管理员</Badge>
                                   ) : null}
+                                  {comment.ipRegion ? (
+                                    <Badge
+                                      variant="outline"
+                                      className="shrink-0"
+                                    >
+                                      {comment.ipRegion}
+                                    </Badge>
+                                  ) : null}
                                 </div>
                                 <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
                                   {truncate(comment.content, 100)}
@@ -692,9 +700,19 @@ export function CommentsPage() {
                           <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
                             {truncate(comment.content, 120)}
                           </p>
-                          <p className="mt-2 truncate font-mono text-[10px] text-slate-400">
-                            {comment.path}
-                          </p>
+                          <div className="mt-2 flex items-center gap-2">
+                            <p className="min-w-0 flex-1 truncate font-mono text-[10px] text-slate-400">
+                              {comment.path}
+                            </p>
+                            {comment.ipRegion ? (
+                              <Badge
+                                variant="outline"
+                                className="shrink-0"
+                              >
+                                {comment.ipRegion}
+                              </Badge>
+                            ) : null}
+                          </div>
                         </button>
                         <ChevronRight className="mt-1 size-4 shrink-0 text-slate-300" />
                       </div>

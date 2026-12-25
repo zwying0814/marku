@@ -19,6 +19,11 @@ const (
 
 	defaultAvatarMirror = "https://www.gravatar.com/avatar/"
 	defaultAvatarParams = "sha256=1&d=mp&s=240"
+	defaultIPRegionDB   = "./data/ip2region.xdb"
+
+	IPRegionPrecisionCountry  = "country"
+	IPRegionPrecisionProvince = "province"
+	IPRegionPrecisionCity     = "city"
 )
 
 type Config struct {
@@ -30,6 +35,7 @@ type Config struct {
 	CORS      CORSConfig
 	RateLimit RateLimitConfig
 	Comment   CommentConfig
+	IPRegion  IPRegionConfig
 	View      ViewConfig
 	Log       LogConfig
 }
@@ -85,6 +91,12 @@ type CommentConfig struct {
 	MaxDepth          int
 	DuplicateWindow   time.Duration
 	IPHashSalt        string
+}
+
+type IPRegionConfig struct {
+	Enabled   bool
+	DBPath    string
+	Precision string
 }
 
 type ViewConfig struct {
@@ -241,6 +253,10 @@ func loadFrom(lookup lookupFunc) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	ipRegionEnabled, err := boolEnv(lookup, "MARKU_IP_REGION_ENABLED", false)
+	if err != nil {
+		return Config{}, err
+	}
 
 	logLevel := slog.LevelInfo
 	rawLogLevel := strings.ToLower(get(lookup, "MARKU_LOG_LEVEL", "info"))
@@ -295,6 +311,11 @@ func loadFrom(lookup lookupFunc) (Config, error) {
 			MaxDepth:          commentMaxDepth,
 			DuplicateWindow:   commentDuplicateWindow,
 			IPHashSalt:        get(lookup, "MARKU_IP_HASH_SALT", ""),
+		},
+		IPRegion: IPRegionConfig{
+			Enabled:   ipRegionEnabled,
+			DBPath:    get(lookup, "MARKU_IP_REGION_DB_PATH", defaultIPRegionDB),
+			Precision: strings.ToLower(get(lookup, "MARKU_IP_REGION_PRECISION", IPRegionPrecisionProvince)),
 		},
 		View: ViewConfig{
 			DedupeByVisitorDay: viewDedupe,
@@ -417,6 +438,14 @@ func (c *Config) validate() error {
 	}
 	if c.IsProduction() && len(c.Comment.IPHashSalt) < 16 {
 		return fmt.Errorf("MARKU_IP_HASH_SALT must be at least 16 characters in production")
+	}
+	if c.IPRegion.Enabled && strings.TrimSpace(c.IPRegion.DBPath) == "" {
+		return fmt.Errorf("MARKU_IP_REGION_DB_PATH must not be empty when IP region is enabled")
+	}
+	switch c.IPRegion.Precision {
+	case IPRegionPrecisionCountry, IPRegionPrecisionProvince, IPRegionPrecisionCity:
+	default:
+		return fmt.Errorf("MARKU_IP_REGION_PRECISION must be one of country, province, city")
 	}
 
 	if c.View.MaxBatchPaths < 1 || c.View.MaxBatchPaths > 100 {

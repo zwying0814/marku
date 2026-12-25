@@ -96,6 +96,8 @@ GET /api/v1/public/comments?path=/posts/hello&page=1&pageSize=20&sort=asc
       "authorWebsite": "https://alice.example.com",
       "content": "谢谢分享。",
       "isAdmin": false,
+      "ipRegion": "福建",
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
       "createdAt": "2026-11-24T08:00:00Z",
       "replies": [
         {
@@ -106,6 +108,8 @@ GET /api/v1/public/comments?path=/posts/hello&page=1&pageSize=20&sort=asc
           "authorWebsite": "",
           "content": "感谢阅读。",
           "isAdmin": true,
+          "ipRegion": "福建",
+          "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
           "createdAt": "2026-11-24T08:05:00Z"
         }
       ]
@@ -118,6 +122,11 @@ GET /api/v1/public/comments?path=/posts/hello&page=1&pageSize=20&sort=asc
 ```
 
 `total` 是根评论数量，`replies` 内嵌在返回的根评论中。
+
+`ipRegion` 是创建评论时根据客户端 IP 解析并保存的属地，只有启用
+`MARKU_IP_REGION_ENABLED` 且解析成功时才返回；它不包含原始 IP。
+`ua` 是评论的原始 User-Agent，未记录时省略。管理后台会进一步解析出浏览器与系统信息。
+`ua` 可由提交方覆盖，属于不可信展示数据，前端必须按文本渲染。
 
 `avatarUrl` 由后端使用评论者邮箱的哈希生成，原始邮箱不会暴露。默认使用
 SHA-256 哈希与 Gravatar 默认头像（`d=mp&s=240`），可通过
@@ -140,9 +149,13 @@ Content-Type: application/json
   "authorWebsite": "https://alice.example.com",
   "content": "谢谢分享。",
   "honeypot": "",
-  "formStartedAt": 1763952000000
+  "formStartedAt": 1763952000000,
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 }
 ```
+
+`ua` 可选，用于覆盖请求头中的 User-Agent（与 Artalk 的前端修正行为一致）；不传或为空白时
+使用请求的 `User-Agent`，最长保存 512 字节。
 
 成功返回 `201`：
 

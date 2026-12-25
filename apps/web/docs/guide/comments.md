@@ -45,7 +45,8 @@ Content-Type: application/json
   "authorWebsite": "https://alice.example.com",
   "content": "写得很清楚，谢谢分享。",
   "honeypot": "",
-  "formStartedAt": 1763952000000
+  "formStartedAt": 1763952000000,
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 }
 ```
 
@@ -78,13 +79,40 @@ Content-Type: application/json
 | `authorWebsite` | 可选，`http` / `https` URL，最长 255 字符 |
 | `content` | 必填，默认最多 2000 字符 |
 | `formStartedAt` | 表单打开时的 Unix 毫秒时间戳 |
+| `ua` | 可选，覆盖请求头的 User-Agent，最长 512 字节 |
 
-邮箱、IP 哈希与 User Agent 不会出现在公共评论响应中。
+原始邮箱与 IP 哈希不会出现在公共评论响应中。评论的 `ua` 与解析后的 `ipRegion`
+会作为公开元数据返回，供接入方展示 UA 徽标与 IP 属地；未记录时字段省略。
 
 评论响应中的 `avatarUrl` 是基于作者邮箱哈希生成的 Gravatar 兼容头像地址，
 不会暴露原始邮箱。默认使用 SHA-256 哈希（`sha256=1&d=mp&s=240`），可通过
 `MARKU_AVATAR_MIRROR` 与 `MARKU_AVATAR_PARAMS` 配置镜像和参数；图片加载失败时
 建议回退到姓名首字母。
+
+## IP 属地与 UA
+
+IP 属地按 Artalk 的方式使用本地离线数据库，通过 `MARKU_IP_REGION_ENABLED=true`
+开启，默认关闭。支持 ip2region `.xdb` 与标准版 qqwry `.ipdb`，默认路径为
+`./data/ip2region.xdb`，可显示到国家、省份（默认）或城市：
+
+```dotenv
+MARKU_IP_REGION_ENABLED=true
+MARKU_IP_REGION_DB_PATH=./data/ip2region.xdb
+MARKU_IP_REGION_PRECISION=province
+```
+
+属地在创建评论时解析并写入 `ipRegion`；如果数据库缺失或损坏，API 会记录警告并
+禁用该能力，不会导致评论提交失败。启用前已创建的历史评论不会回填属地。
+反向代理部署时必须正确配置可信代理，否则
+API 解析到的是代理 IP：
+
+```dotenv
+MARKU_HTTP_TRUSTED_PROXIES=127.0.0.1
+```
+
+评论创建时会记录原始 User-Agent 到 `userAgent`（管理接口）并以 `ua` 返回公共接口。
+公共评论提交体可传 `ua` 修正浏览器上报值，未传时使用请求头。管理员回复同样记录
+实际回复请求的 UA 与 IP 属地，不再使用固定的 `"admin"` 占位值。
 
 ## 楼中楼
 
@@ -118,6 +146,9 @@ MARKU_COMMENT_DUPLICATE_WINDOW=10m
 MARKU_COMMENT_MAX_DEPTH=3
 MARKU_COMMENT_MAX_LENGTH=2000
 MARKU_COMMENT_MAX_LINKS=3
+MARKU_IP_REGION_ENABLED=false
+MARKU_IP_REGION_DB_PATH=./data/ip2region.xdb
+MARKU_IP_REGION_PRECISION=province
 ```
 
 ## 管理员回复
@@ -127,6 +158,7 @@ MARKU_COMMENT_MAX_LINKS=3
 - `isAdmin=true`
 - 状态为 `approved`
 - 与普通回复一样以楼中楼结构返回
+- 记录管理员回复请求的 User-Agent 与 IP 属地
 
 ## 渲染安全
 

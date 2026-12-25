@@ -335,11 +335,16 @@ GET /api/v1/admin/sites/:id/comments
   "status": "pending",
   "isAdmin": false,
   "ipHash": "9f2f...",
+  "ipRegion": "福建",
   "userAgent": "Mozilla/5.0 ...",
   "createdAt": "2026-11-24T08:00:00Z",
   "updatedAt": "2026-11-24T08:00:00Z"
 }
 ```
+
+`ipRegion` 在创建评论时按客户端 IP 解析并持久化，不会根据后续 IP 变化重算；
+`userAgent` 记录提交请求中的原始 User-Agent（公共评论也允许通过提交体的 `ua` 覆盖）。
+管理员回复同样会记录回复请求的 User-Agent 与 IP 属地。
 
 ### 审核
 

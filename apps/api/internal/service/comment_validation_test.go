@@ -1,6 +1,10 @@
 package service
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"unicode/utf8"
+)
 
 func TestCommentValidationHelpers(t *testing.T) {
 	if _, err := normalizeAuthorName(""); err == nil {
@@ -31,5 +35,13 @@ func TestCommentValidationHelpers(t *testing.T) {
 	}
 	if _, err := normalizeRequiredVisitorID(""); err == nil {
 		t.Fatal("required visitor ID should fail when empty")
+	}
+
+	if got := normalizeUserAgent("  Mozilla/5.0\n  Chrome/131.0  "); got != "Mozilla/5.0 Chrome/131.0" {
+		t.Fatalf("normalized user agent = %q", got)
+	}
+	truncated := normalizeUserAgent(strings.Repeat("中", 200))
+	if len(truncated) > 512 || !utf8.ValidString(truncated) {
+		t.Fatalf("truncated user agent is invalid: len=%d valid=%t", len(truncated), utf8.ValidString(truncated))
 	}
 }

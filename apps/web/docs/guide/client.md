@@ -1,12 +1,12 @@
 ---
 title: TypeScript 客户端
-description: 使用 marku 在任意框架中以类型化方式调用 Marku 公共 API。
+description: 使用 @marku/client 在任意框架中以类型化方式调用 Marku 公共 API。
 outline: [2, 3]
 ---
 
 # TypeScript 客户端
 
-`marku` 是无 UI 的公共 API 封装。Astro、Next.js、Vue、Svelte 或原生脚本
+`@marku/client` 是无 UI 的公共 API 封装。Astro、Next.js、Vue、Svelte 或原生脚本
 都可以直接使用，只有两点要求：
 
 1. 运行在浏览器侧（或你自己的 Edge / Node 代理里）。
@@ -19,7 +19,7 @@ outline: [2, 3]
 ```json title="package.json"
 {
   "dependencies": {
-    "marku": "workspace:*"
+    "@marku/client": "workspace:*"
   }
 }
 ```
@@ -27,13 +27,13 @@ outline: [2, 3]
 独立项目可以直接复制 `packages/client/dist/`，或从 Marku 源码构建：
 
 ```bash
-pnpm --filter marku build
+pnpm --filter @marku/client build
 ```
 
 ## 初始化
 
 ```ts
-import { MarkuClient } from 'marku'
+import { MarkuClient } from '@marku/client'
 
 export const marku = new MarkuClient({
   baseUrl: 'https://api.example.com/api/v1',
@@ -165,7 +165,7 @@ const marku = new MarkuClient({
 所有失败都抛出 `MarkuError`：
 
 ```ts
-import { MarkuError, isMarkuError } from 'marku'
+import { MarkuError, isMarkuError } from '@marku/client'
 
 try {
   await marku.comments.create({ path, authorName, content })
@@ -200,7 +200,7 @@ try {
 const apiBase = import.meta.env.PUBLIC_MARKU_API
 ---
 <script>
-  import { MarkuClient } from 'marku'
+  import { MarkuClient } from '@marku/client'
 
   const marku = new MarkuClient({ siteKey: '<site-key>' })
   const stats = await marku.pageStats(window.location.pathname)
@@ -215,5 +215,5 @@ const apiBase = import.meta.env.PUBLIC_MARKU_API
 
 ## 与界面层的关系
 
-`marku` 只负责数据请求，不提供任何 UI。评论区、点赞按钮和统计展示由博客
+`@marku/client` 只负责数据请求，不提供任何 UI。评论区、点赞按钮和统计展示由博客
 自行实现。

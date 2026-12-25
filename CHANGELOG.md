@@ -24,7 +24,7 @@
   与点赞数据。
 - 新增公共批量接口 `POST /api/v1/public/views/batch` 与
   `POST /api/v1/public/stats/batch`，单次最多支持 100 条路径。
-- `marku` 客户端新增 `statsBatch()`、`views.batch()` 批量方法，以及
+- `@marku/client` 客户端新增 `statsBatch()`、`views.batch()` 批量方法，以及
   `auth.login()`、`auth.me()`、`token` 请求选项与用户/评论身份类型。
 - API 开发模式改用 Air 热更新，`pnpm dev:api` 监听 Go 源码与 `.env` 变化后
   自动重新编译并重启。
@@ -40,7 +40,7 @@
 ### Removed
 
 - 移除 `@marku/embed` Web Components 包、`/embed/v1` 分发与相关文档。
-- 清空 `examples/` 示例目录，移除根脚本 `dev:html-example` 与对应文档入口，仅保留无头 API、`marku` 与文档。
+- 清空 `examples/` 示例目录，移除根脚本 `dev:html-example` 与对应文档入口，仅保留无头 API、`@marku/client` 与文档。
 
 ### Changed
 
@@ -58,7 +58,6 @@
 - `MARKU_VIEW_MAX_BATCH_PATHS` 默认值由 50 调整为 100（上限 100）。
 - 各 `.env.example` 为全部环境变量补充用途、默认值与取值范围注释。
 - 单二进制、Docker 镜像与 CI 仅构建和内置 Admin 静态资源。
-- `@marku/client` 包名改为 `marku`。
 - IP 属地默认数据库路径由 `./data/ip2region.xdb` 调整为 `./data/qqwry.ipdb`，
   仍同时支持 ip2region `.xdb` 与标准版 `.ipdb`。
 - Admin 构建与测试工具迁移至 Rsbuild 与 Rstest，API 地址环境变量改为 `PUBLIC_API_BASE_URL`。

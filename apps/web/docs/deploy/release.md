@@ -20,7 +20,7 @@ outline: [2, 3]
 - [ ] `pnpm --filter @marku/web build` 通过，官网静态产物已部署到独立域名或 CDN。
 - [ ] OpenAPI 与共享类型已重新生成且无差异。
 - [ ] Docker 镜像构建成功。
-- [ ] `npm view marku version` 符合预期。
+- [ ] `npm view @marku/client version` 符合预期。
 
 ## npm Trusted Publisher
 

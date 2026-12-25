@@ -30,7 +30,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build packages
-        run: pnpm --filter marku build
+        run: pnpm --filter @marku/client build
 
       - name: Check OIDC environment
         run: |

@@ -1,9 +1,9 @@
-# marku
+# @marku/client
 
 无 UI、框架无关的 Marku 公共 API 客户端。覆盖站点信息、评论、浏览量、点赞与聚合统计。
 
 ```ts
-import { MarkuClient } from 'marku'
+import { MarkuClient } from '@marku/client'
 
 const marku = new MarkuClient({
   baseUrl: 'https://api.example.com/api/v1',

@@ -19,7 +19,7 @@
     "seed:test": "pnpm --filter @marku/api seed:test",
     "build": "pnpm -r --if-present build",
     "build:binary": "node scripts/build-embedded.mjs",
-    "publish:client": "pnpm --filter marku publish",
+    "publish:client": "pnpm --filter @marku/client publish",
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",

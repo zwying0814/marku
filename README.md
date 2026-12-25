@@ -99,10 +99,10 @@ pnpm --filter @marku/admin build
 
 ## 无头客户端
 
-`marku` 是无 UI 的类型化客户端：
+`@marku/client` 是无 UI 的类型化客户端：
 
 ```ts
-import { MarkuClient } from 'marku'
+import { MarkuClient } from '@marku/client'
 
 const marku = new MarkuClient({
   baseUrl: 'https://api.example.com/api/v1',
@@ -118,12 +118,12 @@ await post.comments.create({ authorName: 'Ada', content: '你好。' })
 
 ## npm 发布
 
-`marku` 已配置 `publishConfig`（public）、
+`@marku/client` 已配置 `publishConfig`（public）、
 `exports`、类型声明和 `prepublishOnly` 构建。
 
 ```bash
 # 1. 确认版本号
-pnpm --filter marku build
+pnpm --filter @marku/client build
 
 # 2. 登录并发布
 pnpm publish:client
@@ -131,7 +131,7 @@ pnpm publish:client
 
 发布前请确认：
 
-- npm scope `@marku` 可用，或先改为自己的 scope。
+- npm 组织 `marku` 可用，当前发布账号具备该组织的发布权限。
 - 手工发布需 `npm login` 并完成 2FA；CI 使用 npm Trusted Publishing（OIDC），
   不再依赖长期 Token。
 - `dist/` 已重新生成，且 `pnpm typecheck && pnpm test` 通过。
@@ -143,7 +143,7 @@ pnpm publish:client
 - `NPM` 工作流从同一个 commit 构建并发布尚未存在于 npm 的包版本；已存在则跳过。
 - npm 发布使用 GitHub OIDC 和 provenance，无需 `NPM_TOKEN`。
 
-首次使用前，需要在 npmjs.com 为 `marku` 配置 Trusted Publisher：
+首次使用前，需要在 npmjs.com 为 `@marku/client` 配置 Trusted Publisher：
 
 - Provider：GitHub Actions
 - Repository：`zwying0814/marku`
@@ -209,7 +209,7 @@ marku/
 │   ├── admin/        # React 管理后台
 │   └── docs/         # Rspress 文档站
 ├── packages/
-│   ├── client/       # Headless SDK（marku）
+│   ├── client/       # Headless SDK（@marku/client）
 │   └── shared/       # OpenAPI 生成的共享类型
 ├── package.json
 └── pnpm-workspace.yaml
